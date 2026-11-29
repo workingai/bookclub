@@ -1,0 +1,7 @@
+{
+  "functions": { "api/member-content.js": { "includeFiles": "topics/**" } },
+  "routes": [
+    { "src": "/topics/(.*)", "dest": "/api/member-content?path=$1" },
+    { "handle": "filesystem" }
+  ]
+}

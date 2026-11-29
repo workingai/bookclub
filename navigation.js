@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
 const NAV_API_URL = "https://script.google.com/macros/s/AKfycbxAOsg5g3sr2w4HrbpSMXc51hbC96h0cYnzoZoEq3v4-4lOjrWi2DnMuMY_CSG82XfNJA/exec";
 
 function topicLinkURL(value) {
@@ -9,6 +9,10 @@ function topicLinkURL(value) {
 }
 
 async function topicRequestJSON(url, options = {}, timeout = 15000) {
+  if (/action=get(?:Topics|Comments)(?:&|$)/.test(url)) {
+    await window.readersAccess.ready;
+    url = '/api/content' + new URL(url, location.origin).search;
+  }
   const controller = new AbortController();
   let timer;
   try {
@@ -491,7 +495,8 @@ class ReadersNav extends HTMLElement {
       });
       // Attach logout listener
       shadow.querySelectorAll(".logout-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
+        btn.addEventListener("click", async () => {
+          try { await window.readersAccess.logout(); } catch (err) { alert(err.message); return; }
           shadow.getElementById("admin-modal").style.display = "none";
           localStorage.removeItem("readers_user_id");
           updateAuthState();
@@ -515,6 +520,15 @@ class ReadersNav extends HTMLElement {
         });
       });
     };
+
+    window.addEventListener('readers-request-login', () => {
+      errorMsg.textContent = '이 내용은 로그인 후 읽을 수 있습니다.';
+      errorMsg.style.display = 'block';
+      signupCheck.checked = false; codeField.style.display = 'none';
+      loginModal.style.display = 'flex'; idInput.focus();
+    });
+    window.addEventListener('readers-login', updateAuthState);
+    window.addEventListener('readers-logout', updateAuthState);
 
     // Close Modals
     closeBtn.addEventListener("click", () => {
@@ -548,37 +562,7 @@ class ReadersNav extends HTMLElement {
       submitBtn.textContent = "처리 중...";
 
       try {
-        if (signupCheck.checked) {
-          // Signup process
-          const codeVal = codeInput.value.trim();
-          if (codeVal !== "bookclub") {
-            throw new Error("가입 코드가 올바르지 않습니다.");
-          }
-
-          // Register in members sheet
-          const res = await fetch(NAV_API_URL, {
-            method: "POST",
-            mode: "cors",
-            headers: {
-              "Content-Type": "text/plain"
-            },
-            body: JSON.stringify({
-              action: "addMember",
-              id: idVal
-            })
-          });
-          const result = await res.json();
-          if (!result.success) {
-            throw new Error(result.error || "가입 처리에 실패했습니다.");
-          }
-        } else {
-          // Login check process
-          const res = await fetch(`${NAV_API_URL}?action=checkMember&id=${encodeURIComponent(idVal)}`);
-          const result = await res.json();
-          if (!result.exists) {
-            throw new Error("존재하지 않는 회원 ID입니다. 최초 가입이시라면 체크박스를 활성화해 주세요.");
-          }
-        }
+        await window.readersAccess.login(idVal, signupCheck.checked, codeInput.value.trim());
 
         // Successfully logged in/registered
         localStorage.setItem("readers_user_id", idVal);
@@ -586,6 +570,7 @@ class ReadersNav extends HTMLElement {
         updateAuthState();
         
         window.dispatchEvent(new CustomEvent("readers-login", { detail: idVal }));
+        window.readersAccess.resume();
       } catch (err) {
         errorMsg.textContent = err.message || err.toString();
         errorMsg.style.display = "block";
@@ -1146,6 +1131,7 @@ class ReadersArchive extends HTMLElement {
     };
 
     btn.addEventListener("click", () => {
+      if (!window.readersAccess.require(() => btn.click())) return;
       visibleCount += 8;
       renderArchive();
     });
@@ -1212,7 +1198,7 @@ const pendingCommentCounts = new Map();
 function loadTopicCommentCount(topicId) {
   if (pendingCommentCounts.has(topicId)) return pendingCommentCounts.get(topicId);
   const previous = topicCommentCounts.get(topicId);
-  const request = topicRequestJSON(NAV_API_URL+'?action=getComments&topicId='+encodeURIComponent(topicId)+'&_='+Date.now(), {}, 45000)
+  const request = topicRequestJSON(NAV_API_URL+'?action=getComments&count=1&topicId='+encodeURIComponent(topicId)+'&_='+Date.now(), {}, 45000)
     .then(rows => {
       if (!Array.isArray(rows)) throw new Error(rows?.error || '댓글 조회에 실패했습니다.');
       // Preserve newer counts loaded or updated in the detail view.
@@ -1638,6 +1624,7 @@ class ReadersTopics extends HTMLElement {
     // Add each published monthly PDF here; unpublished months must not fall back to another month.
     const topicPdfByMonth = { '2026-10': '/topics/2026-10/', '2026-11': '/topics/2026-11/' };
     this.openTopicPdf = () => {
+      if (!window.readersAccess.require(this.openTopicPdf)) return;
       const month = selectedTopicMonth || currentTopicMonth();
       const pdf = topicPdfByMonth[month];
       if (pdf) {
@@ -1815,7 +1802,19 @@ class ReadersTopics extends HTMLElement {
 
     };
 
-    const renderDetail = (item) => {
+    const renderDetail = async (item) => {
+      await window.readersAccess.ready;
+      if (!window.readersAccess.require(() => renderDetail(item))) { renderList(); return; }
+      const detailUser = window.readersAccess.user;
+      if (!Object.prototype.hasOwnProperty.call(item, 'Topic')) {
+        try {
+          const rows = await topicRequestJSON(NAV_API_URL+'?action=getTopics');
+          item = rows.find(row => isSameTopic(row,item));
+          if (!item || !Object.prototype.hasOwnProperty.call(item,'Topic')) throw Error('로그인을 다시 해 주세요.');
+        } catch (err) { alert(err.message); return; }
+      }
+      if (window.readersAccess.user !== detailUser) return;
+
       if (topicMonthKey(item.Date || item.date) !== (selectedTopicMonth || currentTopicMonth())) { renderList(); return; }
       currentDetailItem = item;
 
@@ -1963,7 +1962,7 @@ class ReadersTopics extends HTMLElement {
             const result = await res.json();
             if (!result.success) throw new Error(result.error || "토픽 삭제에 실패했습니다.");
             topicsData = topicsData.filter(t => t !== item);
-            localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData));
+            localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData.map(({Topic,Review,URL,...summary}) => summary)));
             window.dispatchEvent(new CustomEvent("readers-topic-deleted", { detail: item }));
             renderList();
             alert("토픽이 삭제되었습니다.");
@@ -1991,7 +1990,7 @@ class ReadersTopics extends HTMLElement {
           const hasUpdates = JSON.stringify(processed) !== JSON.stringify(topicsData);
           if (hasUpdates || !root.querySelector(".topic-item, .topic-detail-view")) {
             topicsData = processed;
-            localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData));
+            localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData.map(({Topic,Review,URL,...summary}) => summary)));
             if (!currentDetailItem) {
               renderList();
             } else {
@@ -2047,7 +2046,7 @@ class ReadersTopics extends HTMLElement {
       if (e.detail) {
         // Optimistic UI Update: Prepend newly added topic immediately
         topicsData = [e.detail, ...topicsData.filter(item => !isSameTopic(item, e.detail))];
-        try { localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData)); } catch (err) { console.warn("Topic cache:", err); }
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData.map(({Topic,Review,URL,...summary}) => summary))); } catch (err) { console.warn("Topic cache:", err); }
         selectedTopicMonth = '';
         renderDetail(e.detail);
       }
@@ -2063,7 +2062,7 @@ class ReadersTopics extends HTMLElement {
         localStorage.setItem(EDITED_KEY, JSON.stringify(edited));
 
         topicsData = topicsData.map(item => isSameTopic(item, oldTopic) ? updatedTopic : item);
-        localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData));
+        localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData.map(({Topic,Review,URL,...summary}) => summary)));
 
         if (currentDetailItem && isSameTopic(currentDetailItem, oldTopic)) {
           currentDetailItem = updatedTopic;
@@ -2074,16 +2073,13 @@ class ReadersTopics extends HTMLElement {
       }
     });
 
-    // Listen to login/logout to update button visibility dynamically
-    window.addEventListener("readers-login", () => {
-      if (currentDetailItem) {
-        renderDetail(currentDetailItem);
-      }
-    });
+    // Re-fetch protected fields after login; clear them immediately on logout.
+    window.addEventListener("readers-login", () => { loadData(); });
     window.addEventListener("readers-logout", () => {
-      if (currentDetailItem) {
-        renderDetail(currentDetailItem);
-      }
+      ++topicLoadVersion;
+      topicsData = topicsData.map(({Topic,Review,URL,...summary}) => summary);
+      currentDetailItem = null; topicCommentCounts.clear();
+      renderList(); loadData();
     });
   }
 }
