@@ -174,7 +174,7 @@ class ReadersNav extends HTMLElement {
             <input type="text" id="login-id-input" placeholder="이름을 입력하세요" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box; font-size:14px; outline:none; font-family:inherit;">
           </div>
           
-          <div style="margin-bottom:16px; display:flex; align-items:center; gap:8px;">
+          <div hidden style="display:none;">
             <input type="checkbox" id="signup-check" style="cursor:pointer; width:16px; height:16px;">
             <label for="signup-check" style="font-size:13px; cursor:pointer; user-select:none; font-weight:500;">최초 가입입니다</label>
           </div>
