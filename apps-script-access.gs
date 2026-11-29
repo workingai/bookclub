@@ -14,6 +14,6 @@ function validMemberRead_(p){
   if(!p.accessUser||!p.accessTime||!p.accessProof||Math.abs(Date.now()-Number(p.accessTime))>60000)return false;
   var secret=PropertiesService.getScriptProperties().getProperty('BOOKCLUB_PUSH_SECRET');
   if(!secret)return false;
-  var proof=Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature('readers-read-v1:'+p.accessTime+':'+p.accessUser,secret)).replace(/=+$/,'');
+  var proof=Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature('readers-read-v1:'+p.accessTime+':'+p.accessUser,secret,Utilities.Charset.UTF_8)).replace(/=+$/,'');
   return proof===p.accessProof&&checkMemberExists(p.accessUser);
 }

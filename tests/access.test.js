@@ -22,7 +22,7 @@ test('cross-site login is rejected and logout expires the cookie',async()=>{
 });
 test('Apps Script strips anonymous data, allows signed member reads and rejects expired proofs',()=>{
  const rows=[{'Topic ID':'t',Subject:'title',Review:'private',Topic:'private',Content:'comment'}];
- const ctx={Date,PropertiesService:{getScriptProperties:()=>({getProperty:()=>process.env.BOOKCLUB_PUSH_SECRET})},Utilities:{computeHmacSha256Signature:(v,s)=>crypto.createHmac('sha256',s).update(v).digest(),base64EncodeWebSafe:b=>Buffer.from(b).toString('base64url')},checkMemberExists:u=>u==='정훈',jsonOutput:x=>({getContent:()=>JSON.stringify(x)}),doGetWithoutMemberAccess:()=>({getContent:()=>JSON.stringify(rows)})};
+ const ctx={Date,PropertiesService:{getScriptProperties:()=>({getProperty:()=>process.env.BOOKCLUB_PUSH_SECRET})},Utilities:{Charset:{UTF_8:'utf8'},computeHmacSha256Signature:(v,s,charset)=>crypto.createHmac('sha256',s).update(v,charset||'ascii').digest(),base64EncodeWebSafe:b=>Buffer.from(b).toString('base64url')},checkMemberExists:u=>u==='정훈',jsonOutput:x=>({getContent:()=>JSON.stringify(x)}),doGetWithoutMemberAccess:()=>({getContent:()=>JSON.stringify(rows)})};
  vm.createContext(ctx);vm.runInContext(fs.readFileSync('apps-script-access.gs','utf8'),ctx);
  const read=p=>JSON.parse(ctx.doGet({parameter:p}).getContent());
  assert.equal(read({action:'getTopics'})[0].Review,undefined);assert.deepEqual(read({action:'getComments'}),[{}]);
