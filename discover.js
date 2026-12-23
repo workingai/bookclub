@@ -1,0 +1,147 @@
+(() => {
+const cats=['책','영화·공연','전시·문화','여행·공간','일상','기타'];
+function start(){
+  const root=document.getElementById('apply');
+  if(!root?.hasAttribute('data-dc-tpl')){
+    const observer=new MutationObserver(()=>{
+      if(document.querySelector('#apply[data-dc-tpl]')){observer.disconnect();start();}
+    });
+    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-dc-tpl']});
+    return;
+  }
+  if(root.dataset.loaded)return;
+  root.dataset.loaded='1';
+  const access=window.readersAccess;
+  const modal=document.createElement('dialog');
+  modal.id='taste-view';
+  document.body.append(modal);
+  const el=(tag,value,cls)=>{
+    const n=document.createElement(tag);
+    if(value!=null)n.textContent=value;
+    if(cls)n.className=cls;
+    return n;
+  };
+  function button(label,fn,cls){
+    const n=el('button',label,cls);
+    n.type='button';n.onclick=fn;return n;
+  }
+  function picture(url){
+    const n=el('img');n.loading='lazy';n.referrerPolicy='no-referrer';n.alt='';
+    n.onerror=()=>n.remove();n.src=url;return n;
+  }
+  async function api(path='',data){
+    const r=await fetch('/api/discover'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'});
+    const v=await r.json();
+    if(!r.ok)throw Error(v.error||'잠시 후 다시 시도해 주세요.');
+    return v;
+  }
+  let category='전체',limit=5,rows=[],serial=0;
+  const filters=el('div',null,'taste-tabs'),grid=el('div',null,'taste-grid'),bottom=el('div',null,'taste-more');
+  const write=()=>{if(access.require(write))edit({});};
+  const head=el('div',null,'taste-head');
+  head.append(el('h2','취향의 발견'),button('＋ 글쓰기',write,'primary'));
+  const inner=el('div',null,'taste-inner');
+  inner.append(head,el('p','책, 영화, 전시, 여행부터 일상의 작은 발견까지. 좋았던 것을 자유롭게 나눠주세요.'),filters,grid,bottom);
+  root.replaceChildren(inner);
+  function draw(){
+    filters.replaceChildren();grid.replaceChildren();bottom.replaceChildren();
+    for(const c of ['전체',...cats]){
+      const tab=button(c,()=>{category=c;limit=5;draw();});
+      tab.setAttribute('aria-pressed',String(category===c));filters.append(tab);
+    }
+    const active=rows.filter(r=>category==='전체'||category===r.category);
+    for(const r of active.slice(0,limit)){
+      const card=button('',()=>detail(r.id),'taste-card');
+      const cover=el('div',null,'taste-cover');
+      cover.append(el('span',r.category));
+      if(r.image){const img=picture(r.image);if(r.category==='책')img.style.objectFit='contain';cover.append(img);}
+      card.append(cover,el('small',r.category),el('strong',r.title),el('footer',[r.author,r.date.replaceAll('-','.')].filter(Boolean).join(' · ')));
+      grid.append(card);
+    }
+    if(!active.length)bottom.append('아직 글이 없습니다. 첫 번째 취향을 나눠주세요.');
+    if(active.length>limit)bottom.append(button('더 보기 ＋',()=>{limit+=5;draw();}));
+  }
+  async function load(){
+    const current=++serial;
+    filters.replaceChildren();grid.replaceChildren();rows=[];
+    if(!access.user){
+      modal.close();modal.replaceChildren();
+      bottom.replaceChildren(button('로그인하고 둘러보기',()=>access.require()));return;
+    }
+    bottom.textContent='불러오는 중…';
+    try{
+      let cursor;
+      do{
+        const v=await api(cursor?'?cursor='+encodeURIComponent(cursor):'');
+        if(current!==serial)return;
+        rows.push(...v.rows);cursor=v.next;
+      }while(cursor);
+      draw();
+    }catch{if(current===serial)bottom.replaceChildren(button('다시 불러오기',load));}
+  }
+  function open(title){
+    modal.replaceChildren(button('닫기 ×',()=>modal.close(),'close'),el('h2',title));
+    if(!modal.open)modal.showModal();
+    modal.scrollTop=0;
+  }
+  async function detail(id){
+    open('불러오는 중…');
+    const token=modal.firstChild;
+    try{
+      const r=await api('?id='+id);
+      if(!modal.open||token!==modal.firstChild||!access.user)return;
+      open(r.title);
+      modal.append(el('small',[r.category,r.author,r.date].filter(Boolean).join(' · ')));
+      if(r.imageLink)modal.append(picture(r.imageLink));
+      modal.append(el('p',r.body));
+      for(const f of [...r.files,{name:'관련 링크 ↗',url:r.url}]){
+        if(!f.url)continue;
+        if(/\.(png|jpe?g|gif|webp)$/i.test(f.name))modal.append(picture(f.url));
+        const a=el('a',f.name);a.href=f.url;a.target='_blank';a.rel='noopener noreferrer';modal.append(a);
+      }
+      if(r.owner)modal.append(button('수정',()=>edit(r)),button('삭제',async e=>{
+        if(!confirm('이 글을 노션 휴지통으로 옮길까요?'))return;
+        const b=e.currentTarget;b.disabled=true;
+        try{await api('',{action:'delete',id});modal.close();load();}catch(err){alert(err.message);b.disabled=false;}
+      }));
+    }catch(e){if(modal.open&&token===modal.firstChild)open(e.message);}
+  }
+  function edit(r){
+    open(r.id?'글 수정':'취향 나누기');
+    const form=el('form');
+    form.innerHTML='<label>분류<select name="category"></select></label><label>제목<input name="title" maxlength="150" required></label><label>이야기<textarea name="body" rows="5" maxlength="20000"></textarea></label><label>관련 링크<input name="url" type="url" placeholder="https://"></label><label>이미지 링크<input name="imageLink" type="url" placeholder="https://"></label><label>사진·파일 추가 (JPG, PNG, GIF, WebP, PDF)<input name="uploads" type="file" accept="image/jpeg,image/png,image/gif,image/webp,application/pdf" multiple></label><small>최대 5개 · 한 번에 총 3MB까지</small>';
+    const fields=form.elements;
+    cats.forEach(c=>fields.category.add(new Option(c,c)));
+    for(const k of ['category','title','body','url','imageLink'])fields.namedItem(k).value=r[k]||(k==='category'?(category==='전체'?'책':category):'');
+    const remove=new Set();
+    (r.files||[]).forEach((f,i)=>{
+      const label=el('label'),box=el('input');box.type='checkbox';
+      box.onchange=()=>box.checked?remove.add(i):remove.delete(i);
+      label.append(box,' 삭제 · '+f.name);form.append(label);
+    });
+    const save=el('button',r.id?'수정 완료':'등록하기','primary'),message=el('p');
+    message.role='alert';form.append(message,save);modal.append(form);
+    form.onsubmit=async event=>{
+      event.preventDefault();if(save.disabled)return;
+      save.disabled=true;message.textContent='저장 중…';
+      try{
+        const selected=[...fields.uploads.files];
+        if(selected.reduce((s,f)=>s+f.size,0)>3000000||selected.length+(r.files?.length||0)-remove.size>5)throw Error('파일 수 또는 크기를 줄여주세요.');
+        const data=Object.fromEntries(new FormData(form));delete data.uploads;
+        const files=await Promise.all(selected.map(f=>new Promise((resolve,reject)=>{
+          const reader=new FileReader();
+          reader.onload=()=>resolve({name:f.name,data:reader.result.split(',')[1]});
+          reader.onerror=()=>reject(Error('파일을 읽을 수 없습니다.'));reader.readAsDataURL(f);
+        })));
+        await api('',{...data,action:'save',id:r.id,remove:[...remove],files});
+        if(form.isConnected)modal.close();
+        category='전체';limit=5;load();
+      }catch(e){message.textContent=e.message;save.disabled=false;}
+    };
+  }
+  window.addEventListener('open-book-modal',write);
+  window.addEventListener('readers-logout',load);
+  access.ready.then(()=>{window.addEventListener('readers-login',load);load();});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();

@@ -352,30 +352,7 @@ class ReadersNav extends HTMLElement {
         </div>
       </div>
 
-      <!-- Book Recommendation Modal Overlay -->
-      <div id="book-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center; backdrop-filter:blur(4px);">
-        <div style="background:white; padding:32px; border-radius:12px; width:420px; box-shadow:0 20px 40px rgba(0,0,0,0.2); box-sizing:border-box; font-family:'Noto Sans KR',sans-serif; position:relative; color: #333;">
-          <button id="book-modal-close-btn" style="position:absolute; top:16px; right:16px; background:none; border:none; font-size:22px; cursor:pointer; color:#999; line-height:1;">&times;</button>
-          
-          <h3 style="margin:0 0 4px; font-size:18px; font-weight:700; color:#2A6B52;">작품/주제 등록하기</h3>
-          <div id="book-user-display" style="font-size:13px; color:#666; margin-bottom:24px; font-weight:500;">등록자: 님</div>
-          
-          <div style="margin-bottom:20px;">
-            <label style="display:block; font-size:13px; color:#444; margin-bottom:8px; font-weight:600;">추천하실 작품이나 주제는 무엇인가요?</label>
-            <input type="text" id="book-name-input" placeholder="작품명 또는 주제를 입력해 주세요" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box; font-size:14px; outline:none; font-family:inherit;">
-          </div>
-          
-          <div style="margin-bottom:24px;">
-            <label style="display:block; font-size:13px; color:#444; margin-bottom:8px; font-weight:600;">작품 이미지 링크를 알면 입력해주세요 (yes24 등 기준)</label>
-            <input type="url" id="book-url-input" placeholder="http:// 또는 https://로 시작하는 이미지 주소" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box; font-size:14px; outline:none; font-family:inherit;">
-          </div>
-          
-          <div id="book-modal-error-msg" style="color:#d93025; font-size:12px; margin-bottom:16px; display:none; line-height:1.4;"></div>
-          
-          <button id="book-modal-submit-btn" style="width:100%; background:#2A6B52; color:white; border:none; padding:12px; border-radius:6px; font-weight:600; font-size:14px; cursor:pointer; transition:background 0.2s ease;">등록하기</button>
-        </div>
-      </div>
-    `;
+      `;
 
     // Add styles to Shadow Root
     const style = document.createElement('style');
@@ -892,94 +869,6 @@ class ReadersNav extends HTMLElement {
       } finally {
         adminSubmitBtn.disabled = false;
         adminSubmitBtn.textContent = "등록 완료";
-      }
-    });
-
-    // Book Recommendation Modal elements
-    const bookModal = shadow.getElementById("book-modal");
-    const bookCloseBtn = shadow.getElementById("book-modal-close-btn");
-    const bookSubmitBtn = shadow.getElementById("book-modal-submit-btn");
-    const bookNameInput = shadow.getElementById("book-name-input");
-    const bookUrlInput = shadow.getElementById("book-url-input");
-    const bookUserDisplay = shadow.getElementById("book-user-display");
-    const bookErrorMsg = shadow.getElementById("book-modal-error-msg");
-
-    bookCloseBtn.addEventListener("click", () => {
-      bookModal.style.display = "none";
-    });
-
-    const openBookModal = (username) => {
-      bookUserDisplay.textContent = `등록자: ${username} 님`;
-      bookNameInput.value = "";
-      bookUrlInput.value = "";
-      bookErrorMsg.style.display = "none";
-      bookModal.style.display = "flex";
-    };
-
-    window.addEventListener("open-book-modal", () => {
-      const savedUser = localStorage.getItem("readers_user_id");
-      if (!savedUser) {
-        alert("작품/주제를 등록하려면 먼저 로그인해 주세요.");
-        const loginModal = shadow.getElementById("login-modal");
-        if (loginModal) loginModal.style.display = "flex";
-        return;
-      }
-      openBookModal(savedUser);
-    });
-
-    bookSubmitBtn.addEventListener("click", async () => {
-      if (bookSubmitBtn.disabled) return;
-      const nameVal = bookNameInput.value.trim();
-      const urlVal = bookUrlInput.value.trim();
-      const savedUser = localStorage.getItem("readers_user_id");
-
-      bookErrorMsg.style.display = "none";
-      if (!savedUser) {
-        bookErrorMsg.textContent = '로그인 후 등록해 주세요.';
-        bookErrorMsg.style.display = 'block';
-        return;
-      }
-
-      if (!nameVal) {
-        bookErrorMsg.textContent = "추천할 작품명 또는 주제를 입력해 주세요.";
-        bookErrorMsg.style.display = "block";
-        return;
-      }
-
-      bookSubmitBtn.disabled = true;
-      bookSubmitBtn.textContent = "등록 중...";
-
-      try {
-        const res = await fetch(NAV_API_URL, {
-          method: "POST",
-          mode: "cors",
-          headers: {
-            "Content-Type": "text/plain"
-          },
-          body: JSON.stringify({
-            action: "addBook",
-            name: nameVal,
-            url: urlVal,
-            recommender: savedUser
-          })
-        });
-        const result = await res.json();
-        if (!result.success) {
-          throw new Error(result.error || "등록에 실패했습니다.");
-        }
-
-        alert("성공적으로 등록되었습니다!");
-        bookModal.style.display = "none";
-        location.reload();
-        
-        // Notify pages to reload books list
-        window.dispatchEvent(new CustomEvent("readers-book-added"));
-      } catch (err) {
-        bookErrorMsg.textContent = err.message || err.toString();
-        bookErrorMsg.style.display = "block";
-      } finally {
-        bookSubmitBtn.disabled = false;
-        bookSubmitBtn.textContent = "등록하기";
       }
     });
 

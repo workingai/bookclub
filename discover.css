@@ -1,0 +1,30 @@
+#apply{background:#285d4b;color:#fff;padding:72px 0}
+#apply .taste-inner{max-width:1200px;margin:auto;padding:0 24px;box-sizing:border-box}
+#apply .taste-head{display:flex;align-items:center;justify-content:space-between}
+#apply h2,#taste-view h2{font:700 clamp(25px,4vw,34px) 'Noto Serif KR',serif;margin:0;overflow-wrap:anywhere}
+#apply p{line-height:1.8;color:#dfede4;word-break:keep-all;margin:12px 0 24px}
+#apply button,#taste-view button{font:inherit;font-size:14px;cursor:pointer;padding:9px 16px;border-radius:30px;background:transparent;color:inherit;border:1px solid #ffffff65}
+#apply button:hover,#apply button[aria-pressed=true],#apply .primary{background:#fffaf0;color:#265642}
+#apply .taste-tabs{display:flex;flex-wrap:wrap;gap:7px}
+#apply .taste-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin-top:24px}
+#apply .taste-card{text-align:left;border:0;border-radius:12px;background:#fffdf7;color:#20382c;padding:0 0 16px;overflow:hidden;display:flex;flex-direction:column;transition:transform .2s}
+#apply .taste-card:hover{transform:translateY(-4px)}
+.taste-cover{background:#eae7da;aspect-ratio:5/6;width:100%;position:relative;display:grid;place-items:center;font:700 20px 'Noto Serif KR',serif}
+.taste-cover img{background:#eae7da;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.taste-card small,.taste-card strong,.taste-card footer{margin:0 14px;overflow-wrap:anywhere}
+.taste-card small{color:#28684e;margin-top:16px}
+.taste-card strong{font-size:16px;line-height:1.5;padding:5px 0 12px;word-break:keep-all}
+.taste-card footer{font-size:12px;color:#68766e;margin-top:auto}
+.taste-more{text-align:center;margin-top:24px}
+#taste-view{box-sizing:border-box;width:min(540px,94vw);max-height:88dvh;padding:26px;border:0;border-radius:18px;color:#243d33;overflow-wrap:anywhere}
+#taste-view::backdrop{background:#10231ece}
+#taste-view h2{font-size:23px;margin:6px 65px 15px 0}
+#taste-view .close{float:right}
+#taste-view button{border-color:#d2ded6;margin-right:6px}
+#taste-view .primary{background:#285d4b;color:white;width:100%;padding:13px}
+#taste-view p{white-space:pre-wrap;line-height:1.8}
+#taste-view img{max-width:100%;display:block;margin:18px auto}
+#taste-view a{display:block;color:#25634c;text-decoration:underline;margin:15px 0}
+#taste-view label{display:block;margin:13px 0 5px;font-size:14px;font-weight:600}
+#taste-view :is(input:not([type=checkbox]),textarea,select){display:block;width:100%;padding:10px;box-sizing:border-box;border-radius:7px;border:1px solid #cdd8d2;font-family:inherit;font-size:16px;margin-top:6px}
+@media(max-width:800px){#apply .taste-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#apply{padding:48px 0}#apply .taste-tabs button{padding:7px 10px;font-size:13px}}
