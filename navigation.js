@@ -40,7 +40,7 @@ async function retryTopicMirror(key) {
     await window.readersAccess.ready;
     const body = localStorage.getItem(key);
     if (!body) return;
-    const result = await topicRequestJSON('/api/topic-write', {
+    const result = await topicRequestJSON(JSON.parse(body).action==='retryComment'?'/api/comment-write':'/api/topic-write', {
       method:'POST', headers:{'Content-Type':'application/json'}, body
     }, 45000);
     if (result.success && !result.pending && localStorage.getItem(key) === body) localStorage.removeItem(key);
@@ -49,7 +49,7 @@ async function retryTopicMirror(key) {
 function checkTopicMirror(result) {
   if (result?.missingId) alert('홈페이지에는 등록됐지만 글 ID가 없어 노션 연동을 확인하지 못했습니다.');
   if (!result?.pending) return;
-  const key = retryPrefix + result.pending.topicId;
+  const key = retryPrefix + (result.pending.commentId || result.pending.topicId);
   try {
     localStorage.setItem(key,JSON.stringify(result.pending));
     setTimeout(() => retryTopicMirror(key), 15000);
@@ -954,20 +954,17 @@ customElements.define('readers-archive', ReadersArchive);
 
 
 const topicCommentCounts = new Map();
-const pendingCommentCounts = new Map();
-function loadTopicCommentCount(topicId) {
-  if (pendingCommentCounts.has(topicId)) return pendingCommentCounts.get(topicId);
-  const previous = topicCommentCounts.get(topicId);
-  const request = topicRequestJSON(NAV_API_URL+'?action=getComments&count=1&topicId='+encodeURIComponent(topicId)+'&_='+Date.now(), {}, 45000)
-    .then(rows => {
-      if (!Array.isArray(rows)) throw new Error(rows?.error || '댓글 조회에 실패했습니다.');
-      // Preserve newer counts loaded or updated in the detail view.
-      if (topicCommentCounts.get(topicId) === previous) topicCommentCounts.set(topicId, {count: rows.length});
-      return topicCommentCounts.get(topicId).count;
-    })
-    .finally(() => pendingCommentCounts.delete(topicId));
-  pendingCommentCounts.set(topicId, request);
-  return request;
+let countsRequest;
+async function loadTopicCommentCount(topicId) {
+  const previous=topicCommentCounts.get(topicId);
+  if(!countsRequest)countsRequest=topicRequestJSON('/api/content?action=getCommentCounts',{},45000)
+    .finally(()=>{countsRequest=null;});
+  const counts=await countsRequest;
+  if(topicCommentCounts.get(topicId)===previous)topicCommentCounts.set(topicId,{count:counts[topicId]||0});
+  return topicCommentCounts.get(topicId)?.count||0;
+}
+function writeComment(data){
+  return topicRequestJSON('/api/comment-write',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)},65000);
 }
 const commentDrafts = new Map();
 function mountTopicComments(container, topic) {
@@ -988,7 +985,40 @@ function mountTopicComments(container, topic) {
     topicCommentCounts.set(topicId, {count: comments.length});
     list.replaceChildren();section.querySelector('.count').textContent='('+comments.length+')';
     if(!comments.length) list.textContent='아직 댓글이 없습니다. 첫 생각을 나눠 주세요.';
-    comments.forEach(c=>{const article=document.createElement('article');article.className='comment-entry';const meta=document.createElement('div');meta.className='comment-meta';meta.textContent=c.AuthorID+' · '+c.CreatedAt;const body=document.createElement('div');body.className='comment-body';body.textContent=c.Content;article.append(meta,body);list.append(article);});
+    comments.forEach(c=>{const article=document.createElement('article');article.className='comment-entry';const meta=document.createElement('div');meta.className='comment-meta';meta.textContent=c.AuthorID+' · '+c.CreatedAt;const body=document.createElement('div');body.className='comment-body';body.textContent=c.Content;article.append(meta,body);list.append(article);
+      if(c.AuthorID!==window.readersAccess.user||!c['Comment ID'])return;
+      const controls=document.createElement('div');
+      article.append(controls);
+      const action=(label,fn)=>{
+        const btn=document.createElement('button');
+        btn.type='button';btn.textContent=label;
+        btn.style.cssText='background:none;color:#285d4b;padding:8px 14px 4px 0;font:inherit;font-size:13px;border:none;cursor:pointer';
+        btn.onclick=()=>{if(!state.pending&&!loading)fn();};controls.append(btn);
+      };
+      const change=async (remove,field)=>{
+        const content=field?.value.trim();
+        if(remove&&!confirm('이 댓글을 삭제할까요?'))return;
+        if(!remove&&!content){field.focus();return;}
+        state.pending=true;sync();if(field)field.readOnly=true;
+        status.textContent='처리 중…';
+        try{
+          const result=await writeComment({action:remove?'deleteComment':'updateComment',topicId,commentId:c['Comment ID'],content});
+          if(!result.success)throw Error();
+          if(remove)comments=comments.filter(item=>item!==c);
+          else c.Content=content;
+          paint();status.textContent=remove?'댓글을 삭제했습니다.':'댓글을 수정했습니다.';
+        }catch{status.textContent='댓글 변경 결과를 확인하지 못했습니다. 새로고침해 주세요.';}
+        finally{state.pending=false;sync();if(field)field.readOnly=false;}
+      };
+      action('수정',()=>{
+        const field=document.createElement('textarea');
+        field.rows=3;field.maxLength=3000;field.value=c.Content;
+        field.setAttribute('aria-label','댓글 수정');field.style.cssText=input.style.cssText;
+        body.replaceChildren(field);controls.replaceChildren();
+        action('저장',()=>change(false,field));action('취소',paint);field.focus();
+      });
+      action('삭제',()=>change(true));
+    });
   };
   const load=async()=>{
     if(loading||state.pending)return;
@@ -1005,9 +1035,9 @@ function mountTopicComments(container, topic) {
     const id=localStorage.getItem('readers_user_id'),content=input.value.trim();
     if(!id||!content){status.textContent=!id?'상단에서 로그인한 후 댓글을 등록해 주세요.':'댓글 내용을 입력해 주세요.';return;}
     state.pending=true;sync();status.textContent='';
-    try{const result=await topicRequestJSON(NAV_API_URL,{method:'POST',mode:'cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'addComment',topicId,id,content})},45000);
+    try{const result=await writeComment({action:'addComment',topicId,content});
       if(!result.success||!result.comment?.['Comment ID'])throw Error(result.error||'등록 결과를 확인하지 못했습니다.');
-      comments.push(result.comment);paint();state.draft='';input.value='';status.textContent='댓글이 등록되었습니다.';
+      comments.push(result.comment);paint();state.draft='';input.value='';checkTopicMirror(result);status.textContent=result.pending?'원본 저장 완료 · 노션 연동 대기 중':'댓글이 등록되었습니다.';
     }catch(e){status.textContent=e.message+' 저장되었을 수 있으니 새로고침으로 목록을 확인한 후 다시 등록해 주세요.';}
     finally{state.pending=false;sync();if(!section.isConnected)state.onFinish();}
   });
@@ -1840,7 +1870,7 @@ class ReadersTopics extends HTMLElement {
     window.addEventListener("readers-logout", () => {
       ++topicLoadVersion;
       topicsData = topicsData.map(({Topic,Review,URL,...summary}) => summary);
-      currentDetailItem = null; topicCommentCounts.clear();
+      currentDetailItem = null; topicCommentCounts.clear();commentDrafts.clear();
       renderList(); loadData();
     });
   }
