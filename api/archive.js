@@ -26,7 +26,7 @@ module.exports=async(req,res)=>{
         const name=plain(p.이름?.title);if(!name)continue;
         const cover=p.커버?.files?.[0];
         const url=cover?.external?.url||cover?.file?.url||'';
-        books.push({name,author:plain(p.저자?.rich_text),date:p.날짜?.date?.start||'',url:url.startsWith('https://')?url:''});
+        books.push({name,author:plain(p.저자?.rich_text),date:p.날짜?.date?.start||'',url:url.startsWith('https://')?require('../lib/pictures').picture(url,'public',800,row,'커버'):''});
       }
       cursor=page.has_more?page.next_cursor:null;
     }while(cursor);

@@ -1,3 +1,4 @@
+const {picture}=require('../lib/pictures');
 const {session,noStore,sameOrigin}=require('../lib/access');
 const source='43f0a874-f524-81e4-b1db-000b094354cd';
 const categories=['책','영화·공연','전시·문화','여행·공간','일상','기타'];
@@ -8,14 +9,18 @@ const {call,parseFiles,upload}=require('../lib/attachments');
 function item(page,user,full=false){
   const p=page.properties;
   const files=p['첨부파일'].files.map(f=>({name:f.name,url:link(f.file?.url||f.external?.url)}));
+  files.forEach((f,i)=>{
+    if(/\.(png|jpe?g|webp|gif)$/i.test(f.name))f.display=picture(f.url,'member',full?1600:800,page,'첨부파일',i);
+  });
+  const lead=picture(link(p['이미지 링크'].url),'member',full?1600:800);
   const images=files.filter(f=>/\.(png|jpe?g|webp|gif)$/i.test(f.name));
-  const photos=[...new Set([link(p['이미지 링크'].url),...images.map(f=>f.url)].filter(Boolean))];
+  const photos=[...new Set([lead,...images.map(f=>f.display)].filter(Boolean))];
   const author=text(p['작성자']);
   return {id:page.id,title:text(p['제목']),category:p['분류'].select?.name||'기타',
     date:p['작성일'].date?.start||'',author,
     image:photos[0]||'',photos:photos.slice(0,3),extra:Math.max(0,photos.length-3),documents:files.length-images.length,
     excerpt:Array.from(text(p['본문']).trim()).slice(0,420).join(''),
-    ...(full?{body:text(p['본문']),url:link(p['관련 링크'].url),imageLink:link(p['이미지 링크'].url),files,owner:user===author}:{})};
+    ...(full?{lead,body:text(p['본문']),url:link(p['관련 링크'].url),imageLink:link(p['이미지 링크'].url),files,owner:user===author}:{})};
 }
 module.exports=async(req,res)=>{
   noStore(res);
@@ -50,7 +55,7 @@ module.exports=async(req,res)=>{
     if(d.action!=='save'||!categories.includes(d.category)||typeof d.title!=='string'||!d.title.trim()||d.title.length>150||
       typeof d.body!=='string'||d.body.length>20000||[d.url,d.imageLink].some(v=>v&&(typeof v!=='string'||v.length>2000||!link(v))))return fail(400,'제목과 링크를 확인해 주세요.');
     let additions;
-    try{additions=parseFiles(d.files||[],user);}catch{return fail(400,'PDF는 파일당 20MB, 이미지는 합계 3MB까지 첨부할 수 있습니다.');}
+    try{additions=parseFiles(d.files||[],user);}catch{return fail(400,'PDF는 파일당 20MB, 이미지는 한 장당 3MB까지 첨부할 수 있습니다.');}
     const props={'제목':{title:rich(d.title.trim())},'분류':{select:{name:d.category}},'본문':{rich_text:rich(d.body)},
       '관련 링크':{url:d.url||null},'이미지 링크':{url:d.imageLink||null}};
     if(additions.length||d.remove?.length){

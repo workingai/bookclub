@@ -20,7 +20,11 @@ module.exports=async(req,res)=>{
       if(typeof req.query.topicId!=='string'||req.query.topicId.length>120)return res.status(400).end();
       const page=await topics.find(req.query.topicId);
       if(!page||page.properties['미노출'].checkbox)return res.status(404).end();
-      return res.json([topics.row(page,true)]);
+      const detail=topics.row(page,true);
+      detail.files.forEach((f,i)=>{
+        if(/\.(jpe?g|png|gif|webp)$/i.test(f.name))f.display=require('../lib/pictures').picture(f.url,'member',1600,page,'첨부파일',i);
+      });
+      return res.json([detail]);
     }
     const rows=await topics.list(!!user);
     return res.json(user?rows:publicTopics(rows));

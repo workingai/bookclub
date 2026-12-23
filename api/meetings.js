@@ -29,7 +29,8 @@ function upcoming(rows){
     Date.parse(m.date+'T'+m.end+':00+09:00')>Date.now());
   if(!meeting)return null;
   const {id,version,hidden,fileName,imageLink,...data}=meeting;
-  return {...data,image:data.image||imageLink};
+  const page={id,properties:{'주제 이미지':{files:data.image?[{file:{url:data.image}}]:[]}}};
+  return {...data,image:require('../lib/pictures').picture(data.image||imageLink,'public',800,page,'주제 이미지')};
 }
 module.exports=async(req,res)=>{
   noStore(res);
@@ -57,7 +58,7 @@ module.exports=async(req,res)=>{
       '추가 안내':rich(d.extra),'이미지 링크':{url:url(d.imageLink)||null},'미노출':{checkbox:d.hidden===true}};
     if(d.file){
       let file;
-      try{[file]=parseFiles([d.file]);if(!file.type.startsWith('image/'))throw Error();}catch{return fail(400,'3MB 이하의 이미지가 필요합니다.');}
+      try{[file]=parseFiles([d.file],auth.user);if(!file.type.startsWith('image/'))throw Error();}catch{return fail(400,'3MB 이하의 이미지가 필요합니다.');}
       properties['주제 이미지']={files:[await upload(file)]};
     }else if(d.remove)properties['주제 이미지']={files:[]};
     const result=prev?await notion('pages/'+prev.id,{properties},'PATCH'):

@@ -163,11 +163,11 @@ function start(){
       if(editing){if(r.owner)edit(r);else open('작성자만 수정할 수 있습니다.');return;}
       open(r.title);
       panel.append(el('small',[r.category,r.author,r.date].filter(Boolean).join(' · ')));
-      if(r.imageLink)panel.append(picture(r.imageLink));
+      if(r.imageLink)panel.append(picture(r.lead||r.imageLink));
       panel.append(el('p',r.body));
       for(const f of [...r.files,{name:'관련 링크 ↗',url:r.url}]){
         if(!f.url)continue;
-        if(/\.(png|jpe?g|gif|webp)$/i.test(f.name))panel.append(picture(f.url));
+        if(/\.(png|jpe?g|gif|webp)$/i.test(f.name))panel.append(picture(f.display||f.url));
         const a=el('a',f.name);a.href=f.url;a.target='_blank';a.rel='noopener noreferrer';panel.append(a);
       }
       if(r.owner)panel.append(button('수정',()=>location.assign(postUrl(id)+'&edit=1')),button('삭제',async e=>{
@@ -195,7 +195,7 @@ function start(){
         <label>이미지 링크<input name="imageLink" type="url" placeholder="https://"></label>
       </details>
       <label>사진·파일 추가<input name="uploads" type="file" accept="image/jpeg,image/png,image/gif,image/webp,application/pdf" multiple></label>
-      <small>JPG, PNG, GIF, WebP, PDF · 최대 5개 · PDF는 파일당 20MB · 이미지는 합계 3MB까지 자동 압축 (GIF 제외)</small>`;
+      <small>JPG, PNG, GIF, WebP, PDF · 최대 5개 · PDF는 파일당 20MB · 이미지는 한 장당 3MB까지 자동 압축 (GIF 제외)</small>`;
     const date=r.date||new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
     form.querySelector('time').textContent=date.replaceAll('-',' . ');
     const links=form.querySelector('details');

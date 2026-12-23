@@ -1626,7 +1626,7 @@ class ReadersTopics extends HTMLElement {
           a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=f.name;
           a.style.cssText='display:block;margin:14px 0;color:#285d4b;overflow-wrap:anywhere';
           if(/\.(jpe?g|png|gif|webp)$/i.test(f.name)){
-            const img=document.createElement('img');img.alt='';img.referrerPolicy='no-referrer';img.src=url;
+            const img=document.createElement('img');img.alt='';img.referrerPolicy='no-referrer';img.src=f.display||url;
             img.style.cssText='display:block;max-width:100%;max-height:72vh;margin:8px auto;border-radius:8px';a.prepend(img);
           }
           group.append(a);

@@ -22,24 +22,12 @@ async function shrink(file,budget){
   }finally{bitmap.close();canvas.width=canvas.height=0;}
 }
 async function fitPhotos(files,status){
-  const result=files.slice();
-  let left=3000000;
-  const photos=[];
-  files.forEach((file,i)=>{
-    if(/\.(jpe?g|png|webp)$/i.test(file.name))photos.push(i);
-    else left-=file.size;
-  });
-  if(left<0)throw Error('GIF는 합계 3MB까지 첨부할 수 있습니다.');
-  if(files.reduce((sum,f)=>sum+f.size,0)<=3000000)return result;
-  photos.sort((a,b)=>files[a].size-files[b].size);
-  for(const [n,i] of photos.entries()){
-    const budget=Math.floor(left/(photos.length-n));
-    if(files[i].size>budget){
-      if(budget<20000)throw Error('사진을 넣을 공간이 부족합니다. GIF 용량을 줄여주세요.');
-      status('사진 압축 중… '+(n+1)+' / '+photos.length);
-      result[i]=await shrink(files[i],budget);
-    }
-    left-=result[i].size;
+  const result=[];
+  for(const file of files){
+    if(file.size<=3000000){result.push(file);continue;}
+    if(/\.gif$/i.test(file.name))throw Error('GIF는 한 장당 3MB까지 가능합니다.');
+    status('사진 압축 중… '+(result.length+1)+' / '+files.length);
+    result.push(await shrink(file,3000000));
   }
   return result;
 }
@@ -95,7 +83,12 @@ window.prepareClubFiles=async(files,status)=>{
     if(pdf(file))result.push(await sendClubPDF(file,status));
     else{
       const image=images.shift();
-      result.push({name:image.name,data:await encodeClubFile(image)});
+      status('사진 저장 중… '+(result.length+1)+' / '+files.length);
+      const r=await fetch('/api/pdf-upload',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({photo:{name:image.name.slice(-120),data:await encodeClubFile(image)}})});
+      const receipt=await r.json();
+      if(!r.ok)throw Error(receipt.error||'사진을 저장하지 못했습니다.');
+      result.push(receipt);
     }
   }
   return result;
