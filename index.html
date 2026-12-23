@@ -100,37 +100,34 @@
   }
 
   #notice{background:#eaeaea;padding:64px 24px 24px;scroll-margin-top:68px}
-  .meeting{max-width:1200px;margin:auto;background:#fffdf5;border:1px solid #e3e1d6;border-radius:22px;overflow:hidden;box-shadow:0 8px 24px #253c3210;color:#243d35;word-break:keep-all;overflow-wrap:anywhere}
-  .meeting-top{color:#303632;display:flex;align-items:center;gap:44px;padding:32px 4.5%}
-  .meeting-top h2{font:700 26px/1.4 'Noto Serif KR',serif;margin:0;white-space:nowrap}
-  .meeting-top h2 span{display:block;font:500 15px Fredoka,sans-serif;letter-spacing:.06em;color:#316d56;margin-bottom:5px}
-  .meeting-info{flex:1;display:grid;grid-template-columns:1fr 1.15fr 1.25fr}
-  .meeting-info>div{padding:0 0 0 clamp(16px,2.6vw,40px);border-left:1px solid #dedfd5;font-size:17px;font-weight:600}
-  .meeting-info small{display:flex;align-items:center;gap:6px;font-size:13px;color:#2a6b52;margin-bottom:6px;font-weight:600}
+  .meeting{max-width:1200px;margin:auto;color:#243d35;word-break:keep-all;overflow-wrap:anywhere}
+  .meeting-top{color:#303632}
+  .meeting-top h2{font:700 30px/1.4 'Noto Serif KR',serif;margin:0 0 26px;color:#1a1a1a}
+  .meeting-top h2 span{display:block;font:italic 700 19px Fredoka,sans-serif;letter-spacing:.05em;color:#2a6b52;margin-bottom:12px}
+  .meeting-info{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:24px}
+  .meeting-info>div{font-size:18px;font-weight:600}
+  .meeting-info>div+div{padding-left:clamp(20px,4vw,64px);border-left:1px solid #cdd3ce}
+  .meeting-info small{display:flex;align-items:center;gap:6px;font-size:14px;color:#2a6b52;margin-bottom:6px;font-weight:600}
   #notice-map-icon a{margin-left:8px;color:#2a6b52!important;vertical-align:middle}
-  #notice-memo{background:#e9f4ee;border-radius:9px;margin:0 4.5% 24px;padding:13px 18px;font-size:14px;line-height:1.7}
-  #book{display:grid;grid-template-columns:26% 1fr;align-items:center;gap:6%;margin:0 4.5%;border-top:1px solid #dcded3;padding:34px 0;scroll-margin-top:82px}
-  #book img{width:100%;max-height:308px;object-fit:contain;mix-blend-mode:multiply}
+  #notice-memo{background:#e9f4ee;border-radius:8px;padding:14px 18px;font-size:14px;line-height:1.7}
+  #book{display:grid;grid-template-columns:min(26%,260px) 1fr;align-items:center;gap:6%;padding:56px 0 22px;scroll-margin-top:82px;perspective:1200px}
+  #book img{display:block;width:100%;border-radius:7px;box-shadow:0 12px 28px #1e382d24;transform:rotateY(-10deg) rotateZ(-2.5deg);transition:transform .45s ease,box-shadow .45s ease}
+  @media(hover:hover) and (prefers-reduced-motion:no-preference){
+    #book img:hover{transform:translateY(-7px) rotateY(-3deg) rotateZ(-.5deg);box-shadow:0 17px 32px #1e382d33}
+  }
   .meeting-copy{max-width:720px}
   .meeting-copy small{font-size:14px;color:#367259;font-weight:700}
   .meeting-copy h3{font:700 clamp(25px,2.6vw,34px)/1.45 'Noto Serif KR',serif;margin:8px 0 14px;letter-spacing:-.04em}
   .meeting-copy p{font-size:16px;line-height:1.9;color:#39463f;margin:12px 0}
   .meeting-copy p:last-child{padding-left:16px;border-left:3px solid #c6d7c3;color:#50685c;font-family:'Gowun Batang',serif;font-weight:700;margin:18px 0 0}
-  @media(max-width:900px){
-    .meeting-top{display:block;padding:22px 6%}
-    .meeting-top h2{font-size:23px;margin-bottom:18px}
-    .meeting-top h2 span{font-size:13px}
-    .meeting-info>div:first-child{padding:0;border:0}
-    #book{grid-template-columns:24% 1fr;gap:5%}
-  }
-  @media(max-width:640px){
-    #notice{padding:32px 14px 12px}
-    .meeting-info{display:grid;grid-template-columns:1fr;gap:10px}
-    .meeting-info>div{border:none;display:flex;align-items:center;padding:0;font-size:16px}
-    .meeting-info small{width:64px;flex:none;margin:0}
-    #notice-memo{margin:0 6% 18px;padding:12px;font-size:13px}
-    #book{display:block;margin:0 6%;padding:20px 0 28px}
-    #book img{max-height:155px;display:block;margin:0 auto 18px}
+  @media(max-width:767px){
+    #notice{padding:48px 16px 12px}
+    .meeting-info{grid-template-columns:1fr;gap:12px}
+    .meeting-info>div,.meeting-info>div+div{border:none;display:flex;align-items:center;padding:0;font-size:16px}
+    .meeting-info small{width:70px;flex:none;margin:0}
+    #notice-memo{padding:12px;font-size:13px}
+    #book{display:block;padding:36px 0 0}
+    #book img{width:min(52%,200px);margin:0 auto 32px}
     .meeting-copy p{font-size:15px;line-height:1.85}
   }
 </style>
@@ -188,7 +185,7 @@
   <section id="notice">
     <article class="meeting">
       <div class="meeting-top">
-        <h2><span>Next Meeting</span>다음 모임 안내</h2>
+        <h2><span>Next</span>다음 모임 안내</h2>
         <div class="meeting-info">
           <div><small><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18M8 15h2"/></svg>날짜</small><span id="notice-date">로딩 중...</span></div>
           <div><small><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2"/></svg>시간</small><span id="notice-time">로딩 중...</span></div>
