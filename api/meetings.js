@@ -13,7 +13,7 @@ function read(page){
     start:text(p['시작']).trim().padStart(5,'0'),end:text(p['종료']).trim().padStart(5,'0'),
     subject:text(p['주제']),place:text(p['장소']),map:url(p['지도'].url),notice:text(p['공지사항']),
     intro:text(p['주제 소개']),extra:text(p['추가 안내']),hidden:p['미노출'].checkbox,
-    imageLink:url(p['이미지 링크'].url),image:url(file?.file?.url||file?.external?.url),fileName:file?.name||''};
+    bookLink:url(p['도서 링크']?.url),imageLink:url(p['이미지 링크'].url),image:url(file?.file?.url||file?.external?.url),fileName:file?.name||''};
 }
 async function list(){
   let cursor;

@@ -1831,6 +1831,16 @@ function mountMeeting(){
     put('meeting-title',m?.subject||fallback);
     put('meeting-intro',m?.intro||'');
     put('meeting-extra',m?.extra||'');
+    const copy=el('meeting-extra').parentElement;
+    copy.querySelector('.meeting-book-link')?.remove();
+    if(m?.bookLink){
+      const a=document.createElement('a');
+      a.href=m.bookLink;a.target='_blank';a.rel='noopener noreferrer';
+      a.className='meeting-book-link';
+      a.textContent=(a.hostname==='product.kyobobook.co.kr'?'교보문고에서 책 보기':'도서 정보 보기')+' ↗';
+      a.style.cssText='display:inline-block;margin-top:12px;color:#285d4b;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:5px';
+      copy.append(a);
+    }
     const img=el('meeting-image');
     img.onerror=()=>{img.onerror=null;img.src='/monthly_reading_doodle.png';};
     img.src=m?.image||'/monthly_reading_doodle.png';
