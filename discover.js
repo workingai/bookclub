@@ -46,7 +46,8 @@ async function fitPhotos(files,status){
 }
 function start(){
   const root=document.getElementById('apply');
-  if(!root?.hasAttribute('data-dc-tpl')){
+  const standalone=root?.hasAttribute('data-board');
+  if(!standalone&&!root?.hasAttribute('data-dc-tpl')){
     const observer=new MutationObserver(()=>{
       if(document.querySelector('#apply[data-dc-tpl]')){observer.disconnect();start();}
     });
@@ -81,36 +82,56 @@ function start(){
   }
   let category='전체',limit=5,rows=[],serial=0;
   const filters=el('div',null,'taste-tabs'),grid=el('div',null,'taste-grid'),bottom=el('div',null,'taste-more');
-  const write=()=>{if(access.require(write))edit({});};
+  const params=new URLSearchParams(location.search);
+  const id=standalone?params.get('id'):null;
+  const writing=standalone&&params.has('write');
+  const editing=id&&params.has('edit');
+  const board='/discover.html';
+  const postUrl=value=>board+'?id='+encodeURIComponent(value);
+  const write=async()=>{await access.ready;if(access.require(write))location.assign(board+'?write=1');};
   const head=el('div',null,'taste-head');
   head.append(el('h2','취향의 발견'),button('＋ 글쓰기',write,'primary'));
   const inner=el('div',null,'taste-inner');
   inner.append(head,el('p','책, 영화, 전시, 여행부터 일상의 작은 발견까지. 좋았던 것을 자유롭게 나눠주세요.'),filters,grid,bottom);
-  root.replaceChildren(inner,panel);
+    if(id||writing){
+    inner.replaceChildren(el('h2','다른 글'),grid,bottom);
+    inner.hidden=true;
+  }
+  root.replaceChildren(panel,inner);
   function draw(){
     filters.replaceChildren();grid.replaceChildren();bottom.replaceChildren();
     for(const c of ['전체',...cats]){
       const tab=button(c,()=>{category=c;limit=5;draw();});
       tab.setAttribute('aria-pressed',String(category===c));filters.append(tab);
     }
-    const active=rows.filter(r=>category==='전체'||category===r.category);
+    const active=rows.filter(r=>r.id!==id).filter(r=>category==='전체'||category===r.category);
     for(const r of active.slice(0,limit)){
-      const card=button('',()=>detail(r.id),'taste-card');
+      const card=el('a',null,'taste-card');
+      card.href=postUrl(r.id);
       const cover=el('div',null,'taste-cover');
       cover.append(el('span',r.category));
       if(r.image){const img=picture(r.image);if(r.category==='책')img.style.objectFit='contain';cover.append(img);}
       card.append(cover,el('small',r.category),el('strong',r.title),el('footer',[r.author,r.date.replaceAll('-','.')].filter(Boolean).join(' · ')));
       grid.append(card);
     }
-    if(!active.length)bottom.append('아직 글이 없습니다. 첫 번째 취향을 나눠주세요.');
+    if(id&&!active.length)inner.hidden=true;
+    else if(!active.length)bottom.append('아직 글이 없습니다. 첫 번째 취향을 나눠주세요.');
     if(active.length>limit)bottom.append(button('더 보기 ＋',()=>{limit+=5;draw();}));
   }
   async function load(){
     const current=++serial;
     filters.replaceChildren();grid.replaceChildren();rows=[];
     if(!access.user){
-      back(false);
+      panel.hidden=true;panel.replaceChildren();inner.hidden=false;
+      document.title="Book Club";
+      if(standalone)inner.replaceChildren(el('h2','취향의 발견'),bottom);
       bottom.replaceChildren(button('로그인하고 둘러보기',()=>access.require()));return;
+    }
+    if(writing){edit({});return;}
+    if(id){
+      detail(id);
+      if(editing)return;
+      inner.hidden=false;
     }
     bottom.textContent='불러오는 중…';
     try{
@@ -123,19 +144,12 @@ function start(){
       draw();
     }catch{if(current===serial)bottom.replaceChildren(button('다시 불러오기',load));}
   }
-  let origin;
-  function back(scroll=true){
-    panel.hidden=true;panel.replaceChildren();inner.hidden=false;
-    if(scroll)(origin?.isConnected?origin:head).scrollIntoView({block:'center'});
-  }
   function open(title){
-    if(panel.hidden)origin=root.contains(document.activeElement)?document.activeElement:head;
-    const heading=el('h2',title);
-    heading.tabIndex=-1;
-    panel.replaceChildren(button('← 목록',()=>back(),'close'),heading);
-    inner.hidden=true;panel.hidden=false;
-    heading.focus({preventScroll:true});
-    panel.scrollIntoView({block:'start'});
+    document.title=title+' · 취향의 발견';
+    const list=el('a','← 취향의 발견','back');
+    list.href=board;
+    panel.replaceChildren(list,el('h1',title));
+    panel.hidden=false;
   }
   async function detail(id){
     open('불러오는 중…');
@@ -143,6 +157,7 @@ function start(){
     try{
       const r=await api('?id='+id);
       if(panel.hidden||token!==panel.firstChild||!access.user)return;
+      if(editing){if(r.owner)edit(r);else open('작성자만 수정할 수 있습니다.');return;}
       open(r.title);
       panel.append(el('small',[r.category,r.author,r.date].filter(Boolean).join(' · ')));
       if(r.imageLink)panel.append(picture(r.imageLink));
@@ -152,10 +167,10 @@ function start(){
         if(/\.(png|jpe?g|gif|webp)$/i.test(f.name))panel.append(picture(f.url));
         const a=el('a',f.name);a.href=f.url;a.target='_blank';a.rel='noopener noreferrer';panel.append(a);
       }
-      if(r.owner)panel.append(button('수정',()=>edit(r)),button('삭제',async e=>{
+      if(r.owner)panel.append(button('수정',()=>location.assign(postUrl(id)+'&edit=1')),button('삭제',async e=>{
         if(!confirm('이 글을 노션 휴지통으로 옮길까요?'))return;
         const b=e.currentTarget;b.disabled=true;
-        try{await api('',{action:'delete',id});back();load();}catch(err){alert(err.message);b.disabled=false;}
+        try{await api('',{action:'delete',id});location.replace(board);}catch(err){alert(err.message);b.disabled=false;}
       }));
     }catch(e){if(!panel.hidden&&token===panel.firstChild)open(e.message);}
   }
@@ -191,14 +206,14 @@ function start(){
         })));
         if(!form.isConnected||!access.user)return;
         await api('',{...data,action:'save',id:r.id,remove:[...remove],files});
-        if(form.isConnected)back();
-        category='전체';limit=5;load();
+        if(form.isConnected)location.replace(r.id?postUrl(r.id):board);
       }catch(e){message.textContent=e.message;save.disabled=false;}
     };
   }
   window.addEventListener('open-book-modal',write);
   window.addEventListener('readers-logout',load);
-  access.ready.then(()=>{window.addEventListener('readers-login',load);load();});
+  access.ready.then(()=>{window.addEventListener('readers-login',standalone?()=>location.reload():load);load();});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
+

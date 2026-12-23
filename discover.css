@@ -29,3 +29,21 @@
 #taste-view label{display:block;margin:13px 0 5px;font-size:14px;font-weight:600}
 #taste-view :is(input:not([type=checkbox]),textarea,select){display:block;width:100%;padding:10px;box-sizing:border-box;border-radius:7px;border:1px solid #cdd8d2;font-family:inherit;font-size:16px;margin-top:6px}
 @media(max-width:800px){#apply .taste-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#apply{padding:48px 0}#apply .taste-tabs button{padding:7px 10px;font-size:13px}}
+#apply a.taste-card{text-decoration:none}
+.board-page{margin:0;background:#f8f7f2;font-family:"Noto Sans KR",system-ui,sans-serif}
+.board-page #apply{background:transparent;color:#20382c;padding:112px 0 80px}
+.board-page #apply .taste-inner>p{color:#465f55}
+.board-page #apply button{border-color:#bdccc2}
+.board-page #apply .primary,.board-page #apply button[aria-pressed=true]{color:white;background:#285d4b}
+.board-page #taste-view{background:white;border:1px solid #e1e7df;margin-bottom:48px}
+.board-page #taste-view .back{font-size:14px;text-decoration:none;font-weight:600;margin:0 0 24px}
+.board-page #taste-view h1{font:700 clamp(23px,4vw,34px)/1.45 "Noto Serif KR",serif;margin:0 0 12px}
+.board-page #taste-view small{color:#526c60}
+.board-page #taste-view img{max-height:75vh;object-fit:contain}
+.board-page #taste-view:not([hidden])+.taste-inner{max-width:960px;border-top:1px solid #d5dfd7;padding-top:32px}
+.board-page #taste-view:not([hidden])+.taste-inner h2{font-size:22px}
+.board-page .taste-card{box-shadow:0 1px 6px #17372c12}
+.board-page #apply .taste-card{background:white}
+.board-page #taste-view:not([hidden])+.taste-inner .taste-cover{aspect-ratio:1}
+
+
