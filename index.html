@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="/icons/bookclub-192.png">
 <script src="./access.js?v=5" defer></script>
 <script defer src="/photos.js?v=3"></script>
-<script defer src="/navigation.js?v=46"></script>
+<script defer src="/navigation.js?v=47"></script>
 <link rel="stylesheet" href="/discover.css?v=6">
 <script src="/discover.js?v=10" defer></script>
 </head>
@@ -129,8 +129,8 @@
   .meeting-info>div+div{padding-left:clamp(20px,4vw,64px);border-left:1px solid #cdd3ce}
   .meeting-info small{display:flex;align-items:center;gap:6px;font-size:14px;color:#2a6b52;margin-bottom:6px;font-weight:600}
   #notice-map-icon a{margin-left:8px;color:#2a6b52!important;vertical-align:middle}
-  #notice-memo{background:#f1e9d9;border-radius:8px;padding:14px 18px;font-size:14px;line-height:1.7}
-  #book{display:grid;grid-template-columns:min(26%,260px) 1fr;align-items:center;gap:6%;padding:56px 0 22px;scroll-margin-top:82px;perspective:1200px}
+  #notice-memo{margin-top:22px;background:#f1e9d9;border-radius:8px;padding:14px 18px;font-size:14px;line-height:1.7}
+  #book{border-top:1px solid #dedace;display:grid;grid-template-columns:min(26%,260px) 1fr;align-items:center;gap:6%;padding:56px 0 22px;scroll-margin-top:82px;perspective:1200px}
   #book img{display:block;width:100%;border-radius:7px;box-shadow:0 12px 28px #1e382d24;transform:rotateY(-10deg) rotateZ(-2.5deg);transition:transform .45s ease,box-shadow .45s ease}
   @media(hover:hover) and (prefers-reduced-motion:no-preference){
     #book img:hover{transform:translateY(-7px) rotateY(-3deg) rotateZ(-.5deg);box-shadow:0 17px 32px #1e382d33}
@@ -214,7 +214,6 @@
           <div><small><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z"/></svg>장소</small><span id="notice-place">로딩 중...</span><span id="notice-map-icon"></span></div>
         </div>
       </div>
-      <div id="notice-memo">로딩 중...</div>
       <div id="book">
         <img id="meeting-image" src="./monthly_reading_doodle.png" alt="책과 메모, 대화를 그린 일러스트">
         <div class="meeting-copy">
@@ -222,6 +221,7 @@
           <h3 id="meeting-title">모임 주제를 불러오는 중…</h3>
           <p id="meeting-intro"></p>
           <p id="meeting-extra"></p>
+          <div id="notice-memo" hidden></div>
         </div>
       </div>
     </article>

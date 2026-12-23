@@ -174,8 +174,8 @@ if(editor)setupTopicEditor(editor);
 class ReadersNav extends HTMLElement {
   connectedCallback() {
     // Check if we are on the index page
-    const isIndexPage = window.location.pathname === '/' || window.location.pathname.endsWith('/index.html') || window.location.pathname === '';
-    const prefix = isIndexPage ? '' : 'index.html';
+    const isIndexPage = window.location.pathname === '/' || window.location.pathname === '/index.html' || window.location.pathname === '';
+    const prefix = isIndexPage ? '' : '/';
 
     const shadow = this.attachShadow({ mode: 'open' });
     shadow.innerHTML = `
@@ -1894,7 +1894,7 @@ function mountMeeting(){
       a.className='meeting-book-link';
       a.textContent=(a.hostname==='product.kyobobook.co.kr'?'교보문고에서 책 보기':'도서 정보 보기')+' ↗';
       a.style.cssText='display:inline-block;margin-top:12px;color:#285d4b;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:5px';
-      copy.append(a);
+      el('notice-memo').before(a);
     }
     const img=el('meeting-image');
     img.onerror=()=>{img.onerror=null;img.src='/monthly_reading_doodle.png';};
