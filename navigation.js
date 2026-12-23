@@ -34,6 +34,32 @@ async function topicRequestJSON(url, options = {}, timeout = 15000) {
   }
 }
 
+const retryPrefix = 'readers-topic-retry:';
+async function retryTopicMirror(key) {
+  try {
+    await window.readersAccess.ready;
+    const body = localStorage.getItem(key);
+    if (!body) return;
+    const result = await topicRequestJSON('/api/topic-write', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body
+    }, 45000);
+    if (result.success && !result.pending && localStorage.getItem(key) === body) localStorage.removeItem(key);
+  } catch (_) { /* Keep the signed receipt for the next visit. */ }
+}
+function checkTopicMirror(result) {
+  if (result?.missingId) alert('홈페이지에는 등록됐지만 글 ID가 없어 노션 연동을 확인하지 못했습니다.');
+  if (!result?.pending) return;
+  const key = retryPrefix + result.pending.topicId;
+  try {
+    localStorage.setItem(key,JSON.stringify(result.pending));
+    setTimeout(() => retryTopicMirror(key), 15000);
+  } catch (_) { alert('홈페이지에는 반영됐지만 노션 연동 재시도를 예약하지 못했습니다.'); return; }
+  alert('홈페이지에는 반영됐습니다. 노션 연동은 지연되어 자동으로 다시 시도합니다.');
+}
+window.addEventListener('load', async () => {
+  for (const key of Object.keys(localStorage)) if (key.startsWith(retryPrefix)) await retryTopicMirror(key);
+});
+
 async function registerTopic(payload, onStatus = () => {}) {
   const matches = item => ['ID','Book','Subject','Topic','URL','Review'].every((field, index) =>
     String(item[field] ?? '') === String(payload[['id','book','subject','topic','url','review'][index]] ?? ''));
@@ -54,10 +80,11 @@ async function registerTopic(payload, onStatus = () => {}) {
   onStatus('등록 중…');
   let result;
   try {
-    result = await topicRequestJSON(NAV_API_URL, {
+    result = await topicRequestJSON('/api/topic-write', {
       method: 'POST', mode: 'cors', headers: {'Content-Type':'text/plain'},
       body: JSON.stringify({action:'addTopic', ...payload})
-    }, 7000);
+    }, 65000);
+    checkTopicMirror(result);
   } catch (_) { /* Check the sheet because a lost response can follow a successful write. */ }
   if (result?.success) return result.topic || {
     ID:payload.id, Book:payload.book, Subject:payload.subject, Topic:payload.topic,
@@ -99,7 +126,8 @@ async function saveTopicEdit(original, updated, payload) {
   emitTopicEdit(original, updated);
   let failure;
   try {
-    const result = await topicRequestJSON(NAV_API_URL, {method:'POST',mode:'cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)},45000);
+    const result = await topicRequestJSON('/api/topic-write', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)},85000);
+    checkTopicMirror(result);
     if (!result.success) throw new Error(result.error || '저장에 실패했습니다.');
   } catch (err) {
     failure = err;
@@ -1913,7 +1941,7 @@ class ReadersTopics extends HTMLElement {
           if (deleteBtn.disabled || !confirm("삭제하시겠습니까?")) return;
           deleteBtn.disabled = true;
           try {
-            const res = await fetch(NAV_API_URL, {
+            const res = await fetch('/api/topic-write', {
               method: "POST",
               mode: "cors",
               headers: { "Content-Type": "text/plain" },
@@ -1933,6 +1961,7 @@ class ReadersTopics extends HTMLElement {
             if (!res.ok) throw new Error("HTTP " + res.status);
             const result = await res.json();
             if (!result.success) throw new Error(result.error || "토픽 삭제에 실패했습니다.");
+            checkTopicMirror(result);
             topicsData = topicsData.filter(t => t !== item);
             localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData.map(({Topic,Review,URL,...summary}) => summary)));
             window.dispatchEvent(new CustomEvent("readers-topic-deleted", { detail: item }));
