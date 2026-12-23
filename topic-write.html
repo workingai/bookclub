@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&amp;display=swap">
 <script defer src="/access.js?v=6"></script>
 <script defer src="/photos.js?v=3"></script>
-<script defer src="/navigation.js?v=51"></script>
+<script defer src="/navigation.js?v=55"></script>
 <style>
 #taste-view.notebook .byline{color:#607567;font-size:14px;margin:4px 0 20px}
 #taste-view.notebook .book-line{display:flex;align-items:center;gap:16px;margin:20px 0 0}
@@ -27,7 +27,7 @@
 #taste-view.notebook button:disabled{opacity:.6;cursor:wait}
 
 @media(min-width:900px){
-  .board-page #taste-view.notebook{width:min(1216px,94vw);padding:30px 0 36px;border:1px solid #ded5bf;background:#fffdf4;--edge:clamp(28px,3vw,46px);box-shadow:0 3px #eee8d7,0 4px #d4ccba,0 7px #fdf9ec,0 8px #d4ccba,0 14px 40px #533d2017}
+  .board-page #taste-view.notebook{width:100%;padding:30px 0 36px;border:1px solid #ded5bf;background:#fffdf4;--edge:clamp(28px,3vw,46px);box-shadow:0 3px #eee8d7,0 4px #d4ccba,0 7px #fdf9ec,0 8px #d4ccba,0 14px 40px #533d2017}
   #apply #taste-view.notebook>:not(form),#taste-view.notebook #topic-editor>:not(.spread){margin-left:var(--edge);margin-right:var(--edge)}
   #taste-view.notebook .book-line{margin:16px var(--edge) 0}
   #taste-view.notebook input[name=title],#apply #topic-editor .primary{margin-left:var(--edge);width:calc(100% - 2 * var(--edge))}
@@ -35,8 +35,8 @@
   #topic-editor>small{display:block}
   .spread{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:26px;position:relative;border-block:1px solid #e5decd;background:linear-gradient(90deg,#fffaf0,#fffdf4 44%,#f8f3e6 48%,#eae3d2 49.7%,#cfc6b3 50%,#eae3d2 50.3%,#f8f3e6 52%,#fffdf4 56%,#fffaf0)}
   #taste-view.notebook .spread .entry{display:flex;flex-direction:column;min-width:0;padding:32px var(--edge) 36px;margin:0;border:0}
-  .entry small{min-height:46px}
-  #taste-view.notebook .entry textarea{flex:1 0 auto;min-height:324px}
+  .entry small{min-height:3.3em}
+  #taste-view.notebook .entry textarea{flex:1 0 auto;min-height:calc(18 * var(--line))}
   .entry-heading{display:flex;align-items:center;flex-wrap:wrap}
 }
 @media(max-width:480px){
@@ -48,6 +48,15 @@
 .topic-files .selected>div{display:flex;gap:12px;align-items:center;margin-top:10px;font-size:14px}
 #taste-view .topic-files img{width:54px;height:54px;border-radius:6px;object-fit:cover;margin:0}
 #taste-view .topic-files button{margin-left:auto;white-space:nowrap}
+
+.board-page #apply{padding-top:76px}
+.board-page #taste-view.notebook{width:100%;border:0;border-radius:0;box-shadow:0 4px 12px #533d2010}
+#taste-view.notebook .entry-guide{margin-top:18px;font-size:15px;color:#285d4b}
+#taste-view.notebook .entry textarea{field-sizing:content;scroll-margin-top:90px}
+@media(max-width:899px){
+  .board-page #taste-view.notebook{padding:26px clamp(18px,4vw,36px);background:#fffdf4}
+  #taste-view.notebook .entry textarea{min-height:calc(12 * var(--line))}
+}
 </style>
 <style>body.board-page{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}body.board-page>main{box-sizing:border-box}</style></head>
 <body class="board-page">
@@ -62,14 +71,15 @@
       <div class="byline"></div>
       <input name="title" aria-label="글 제목" placeholder="글 제목을 적어주세요" required>
       <label class="book-line">책·작품명<input name="book" placeholder="책, 작품 또는 이슈" required></label>
+      <small class="entry-guide">리뷰와 토픽 중 한 가지만 작성해도 등록할 수 있어요.</small>
       <div class="spread">
       <label class="entry"><span class="entry-heading"><b>01</b><strong>리뷰 · 나의 독서 기록</strong><em>선택</em></span>
         <small>책을 어떻게 읽으셨나요? 마음에 남은 문장이나 읽고 난 뒤 달라진 생각을 적어보세요.</small>
         <textarea name="review" rows="5" placeholder="읽는 내내 마음에 걸렸던 건…"></textarea>
       </label>
-      <label class="entry"><span class="entry-heading"><b>02</b><strong>토픽 · 함께 나눌 이야기</strong><em>필수</em></span>
+      <label class="entry"><span class="entry-heading"><b>02</b><strong>토픽 · 함께 나눌 이야기</strong><em>선택</em></span>
         <small>모임에서 함께 이야기하고 싶은 장면이나 질문을 적어주세요.</small>
-        <textarea name="topic" rows="5" required placeholder="여러분이라면 어떤 선택을 했을까요?"></textarea>
+        <textarea name="topic" rows="5" placeholder="여러분이라면 어떤 선택을 했을까요?"></textarea>
       </label>
       </div>
       <details class="note-links"><summary>관련 링크 추가</summary>

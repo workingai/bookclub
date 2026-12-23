@@ -27,7 +27,8 @@ module.exports=async(req,res)=>{
       await notion('pages/'+page.id,{in_trash:true},'PATCH');
       return res.json({success:true});
     }
-    if(![d.subject,d.book,d.topic].every(v=>typeof v==='string'&&v.trim())||typeof d.review!=='string')return fail('글 제목, 책·작품명, 토픽을 확인해 주세요.');
+    if(![d.subject,d.book].every(v=>typeof v==='string'&&v.trim()))return fail('글 제목과 책·작품명을 확인해 주세요.');
+    if(typeof d.review!=='string'||typeof d.topic!=='string'||(!d.review.trim()&&!d.topic.trim()))return fail('리뷰와 토픽 중 한 가지 이상 작성해 주세요.');
     if(d.url&&(!/^https?:\/\//i.test(d.url)||d.url.length>2000))return fail('관련 링크를 확인해 주세요.');
     const item={'Topic ID':id,ID:prev?.ID||user,Date:prev?.Date||new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'}),
       Subject:d.subject,Book:d.book,Topic:d.topic,Review:d.review,URL:d.url||''};
