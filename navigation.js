@@ -173,6 +173,7 @@ class ReadersNav extends HTMLElement {
             <a href="${prefix}#book" style="color:#2A6B52;text-decoration:none;">이번달 책</a>
             <a href="${prefix}#discussion" style="color:#2A6B52;text-decoration:none;">Topic 등록</a>
             <a href="${prefix}#archive" style="color:#2A6B52;text-decoration:none;">지난 모임</a>
+            <a href="/discover.html" style="color:#2A6B52;text-decoration:none;">취향의 발견</a>
             
             <!-- Login State Container -->
             <div id="auth-container" style="display:flex;align-items:center;gap:12px;">
@@ -192,6 +193,7 @@ class ReadersNav extends HTMLElement {
           <a href="${prefix}#book">이번달 책</a>
           <a href="${prefix}#discussion">Topic 등록</a>
           <a href="${prefix}#archive">지난 모임</a>
+          <a href="/discover.html">취향의 발견</a>
           <div id="auth-container-mobile" style="display:flex;align-items:center;gap:12px;margin-top:8px;">
             <!-- Will be populated dynamically -->
           </div>
@@ -442,7 +444,8 @@ class ReadersNav extends HTMLElement {
       .hamburger-btn.active span:nth-child(3) {
         transform: translateY(-8px) rotate(-45deg);
       }
-      @media (max-width: 767px) {
+      @media (max-width: 1050px) { .nav-links { gap: 16px; } }
+      @media (max-width: 920px) {
         .nav-links {
           display: none;
         }
