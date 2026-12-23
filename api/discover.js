@@ -1,3 +1,4 @@
+const {preview,sharePath}=require('../lib/discovery-share');
 const {picture}=require('../lib/pictures');
 const {session,noStore,sameOrigin}=require('../lib/access');
 const comments=require('../lib/comments');
@@ -24,10 +25,11 @@ function item(page,user,full=false){
     date:p['작성일'].date?.start||'',author,
     image:photos[0]||'',photos:photos.slice(0,3),extra:Math.max(0,photos.length-3),documents:files.length-images.length,
     excerpt:Array.from(text(p['본문']).trim()).slice(0,420).join(''),
-    ...(full?{lead,body:text(p['본문']),url:link(p['관련 링크'].url),imageLink:link(p['이미지 링크'].url),files,owner:user===author}:{})};
+    ...(full?{sharePath:sharePath(page.id),lead,body:text(p['본문']),url:link(p['관련 링크'].url),imageLink:link(p['이미지 링크'].url),files,owner:user===author}:{})};
 }
 module.exports=async(req,res)=>{
   noStore(res);
+  if(req.query?.share&&['GET','HEAD'].includes(req.method))return preview(req,res);
   const auth=session(req);
   const user=auth?.write||req.method==='GET'?auth?.user:null;
   const fail=(n,error)=>res.status(n).json({error});

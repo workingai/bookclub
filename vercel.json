@@ -2,6 +2,7 @@
   "functions": { "api/member-content.js": { "includeFiles": "topics/**" } },
   "routes": [
     { "src": "/topics/(.*)", "dest": "/api/member-content?path=$1" },
+    { "src": "/share/([a-zA-Z0-9._-]+)", "dest": "/api/discover?share=$1" },
     { "handle": "filesystem" }
   ]
 }

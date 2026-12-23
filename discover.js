@@ -155,6 +155,31 @@ function start(){
     panel.replaceChildren(list,el('h1',title));
     panel.hidden=false;
   }
+  function shareButton(r){
+    const title=panel.querySelector('h1'),row=el('div',null,'share-heading');
+    const notice=el('div',null,'share-notice');
+    notice.setAttribute('role','status');
+    let timer;
+    const share=button('',async()=>{
+      clearTimeout(timer);
+      notice.replaceChildren();
+      const url=new URL(r.sharePath,location.origin).href;
+      try{
+        await navigator.clipboard.writeText(url);
+        notice.textContent='공유 주소가 복사 됐습니다.';
+        timer=setTimeout(()=>notice.replaceChildren(),2600);
+      }catch{
+        const input=el('input');
+        input.readOnly=true;input.value=url;input.setAttribute('aria-label','공유 주소');
+        notice.append('아래 주소를 직접 복사해 주세요.',input);
+        input.focus();input.select();
+      }
+    },'share-post');
+    share.title='공유 주소 복사';
+    share.setAttribute('aria-label',share.title);
+    share.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="12" r="3.5"/><circle cx="18.5" cy="4.5" r="3.5"/><circle cx="18.5" cy="19.5" r="3.5"/><path d="M8 10.3 15.5 6.2M8 13.7l7.5 4.1"/></svg>';
+    title.replaceWith(row);row.append(title,share);panel.append(notice);
+  }
   async function detail(id){
     open('불러오는 중…');
     const token=panel.firstChild;
@@ -163,6 +188,7 @@ function start(){
       if(panel.hidden||token!==panel.firstChild||!access.user)return;
       if(editing){if(r.owner)edit(r);else open('작성자만 수정할 수 있습니다.');return;}
       open(r.title);
+      if(r.sharePath)shareButton(r);
       panel.append(el('small',[r.category,r.author,r.date].filter(Boolean).join(' · ')));
       diary(r);
       if(r.owner)panel.append(button('수정',()=>location.assign(postUrl(id)+'&edit=1')),button('삭제',async e=>{
