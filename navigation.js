@@ -159,7 +159,14 @@ class ReadersNav extends HTMLElement {
     shadow.innerHTML = `
       <div style="background:oklch(0.98 0.008 80 / 0.9);backdrop-filter:blur(8px);border-bottom:1px solid oklch(0.9 0.01 60);width:100%;">
         <div style="max-width:1200px;margin:0 auto;padding:20px 24px;display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;">
-          <a href="${prefix}#" style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:24px;letter-spacing:-0.01em;color:inherit;text-decoration:none;">Book Club</a>
+          <a href="${prefix}#" style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:24px;letter-spacing:-0.01em;color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:9px;white-space:nowrap;">
+            <svg aria-hidden="true" width="38" height="34" viewBox="0 0 44 38" fill="none" stroke="#205442" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6">
+              <path d="M2 9Q12 7 22 14Q32 7 42 9V33Q31 31 22 36Q13 31 2 33Z" fill="#32755b"/>
+              <path d="M22 33Q14 27 5 29V5Q15 4 22 11Z" fill="#fff6de"/>
+              <path d="M22 33Q30 27 39 29V5Q29 4 22 11Z" fill="#fffcf2"/>
+              <path d="M9 12Q14 12 18 15M9 17Q14 17 18 20M9 22Q13 22 16 24M26 20Q30 17 35 17M26 25Q30 22 35 22" stroke="#79a18b" stroke-width="1.3"/>
+              <path d="M29 6.5Q31 5.5 34 5V15L31.5 13.5 29 16Z" fill="#df8548" stroke="#9e502c" stroke-width="1"/>
+            </svg>Book Club</a>
           
           <div class="nav-links">
             <a href="${prefix}#notice" style="color:#2A6B52;text-decoration:none;">공지</a>
