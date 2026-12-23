@@ -118,7 +118,7 @@ async function setupTopicEditor(form) {
         fields.namedItem(name).value=original[key]??'';
       }
       links.open=Boolean(original.URL);
-      document.querySelector('.back').href='/?topic='+encodeURIComponent(editId);
+      document.querySelector('.back').href='/topic.html?id='+encodeURIComponent(editId);
     }catch{status.textContent='글을 불러오지 못했습니다. 새로고침해 주세요.';return;}
   }
   status.hidden=true;
@@ -160,7 +160,7 @@ async function setupTopicEditor(form) {
         body:JSON.stringify({...post,...attachments,requestId,action:original?'updateTopic':'addTopic',topicId:editId,version:original?.version})},100000);
       if(!result.success)throw Error(result.error||'저장 결과를 확인하지 못했습니다.');
       const id=result.topic['Topic ID'];
-      if(access.user===user)location.replace(id?'/?topic='+encodeURIComponent(id):'/#discussion');
+      if(access.user===user)location.replace(id?'/topic.html?id='+encodeURIComponent(id):'/#discussion');
     }catch(err){
       message.textContent=err.message;
       submit.disabled=false;submit.textContent=label;
@@ -1255,6 +1255,29 @@ class ReadersTopics extends HTMLElement {
         @media(max-width:900px){.topic-list.cards{grid-auto-columns:calc((100% - 28px)/3)}}
         @media(max-width:700px){.topic-list.cards{grid-auto-columns:calc((100% - 14px)/2)}}
         @media(max-width:510px){.topic-list.cards{grid-auto-columns:87%}.rail-controls button{padding:7px 9px;font-size:12px}.topic-month-toolbar{gap:6px}.topic-month-select{font-size:13px;padding:8px}}
+        :host([reader]){--edge:clamp(18px,3vw,46px);color:#29382e}
+        :host([reader]) .topic-detail-view{padding:26px var(--edge);border-radius:12px;border:1px solid #ded5bf;background:#fffdf4;box-shadow:0 3px #eee8d7,0 4px #d4ccba,0 7px #fdf9ec,0 8px #d4ccba,0 14px 40px #533d2017}
+        :host([reader]) .detail-title{font:700 clamp(24px,3vw,34px)/1.45 'Gowun Batang',serif;border:0;padding:0}
+        :host([reader]) .detail-content-box{padding:22px 0 0}
+        .pages{margin:0 calc(-1 * var(--edge));border-block:1px solid #e5decd}
+        .pages section{display:flex;flex-direction:column;min-width:0;padding:26px var(--edge) 34px}
+        .pages h3{font:700 clamp(18px,2vw,22px)/1.5 "Gowun Batang",serif;margin:0 0 16px}
+        .pages b{font:italic 700 18px Georgia;color:#34725a;margin-right:10px}
+        .pages .detail-body{--line:34px;font:400 18px/var(--line) 'Gowun Batang',serif;color:#283831;overflow-wrap:anywhere;flex:1;min-height:calc(4 * var(--line));background:repeating-linear-gradient(transparent 0 calc(var(--line) - 1px),#adc2bb91 calc(var(--line) - 1px) var(--line))}
+        .pages .is-empty{color:#837f73;font-size:15px}
+        @media(min-width:900px){
+          .pages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:linear-gradient(90deg,#fffaf0,#fffdf4 44%,#f8f3e6 48%,#eae3d2 49.7%,#cfc6b3 50%,#eae3d2 50.3%,#f8f3e6 52%,#fffdf4 56%,#fffaf0)}
+          .pages .detail-body{min-height:340px}
+        }
+        @media(max-width:899px){.pages section+section{border-top:1px dashed #c6bfab}.pages .detail-body{font-size:17px;--line:32px}}
+        .reviews{margin-top:56px}
+        .reviews h2{font:700 23px 'Gowun Batang',serif;padding-bottom:16px;border-bottom:2px solid #48604f;margin:0}
+        .reviews a{display:grid;grid-template-columns:20% minmax(0,1fr) auto;gap:16px;align-items:center;padding:18px 4px;border-bottom:1px solid #dad7cb;color:inherit;text-decoration:none}
+        .reviews a:hover strong{color:#285d4b;text-decoration:underline}
+        .reviews span,.reviews small,.reviews strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .reviews span{color:#285d4b;font-size:14px}
+        .reviews small{color:#716e64}
+        @media(max-width:650px){.reviews a{grid-template-columns:minmax(0,1fr) auto;gap:7px}.reviews strong{grid-row:2;grid-column:1/-1}.reviews small{max-width:130px}}
       </style>
       <div id="topics-root">
         <div id="topics-container" class="topic-list">
@@ -1265,7 +1288,10 @@ class ReadersTopics extends HTMLElement {
 
     let topicsData = [];
     let currentDetailItem = null;
-    let selectedTopicMonth = ''; // Empty means automatic. Respect explicit choices, including empty months.
+    const reader=this.hasAttribute('reader');
+    const detailURL=id=>'/topic.html?id='+encodeURIComponent(id);
+    const initialMonth=new URLSearchParams(location.search).get('month');
+    let selectedTopicMonth=[currentTopicMonth(),...pastTopicMonths(currentTopicMonth())].includes(initialMonth)?initialMonth:''; // Empty means automatic. Respect explicit choices, including empty months.
     const activeTopicMonth = () => {
       if (selectedTopicMonth) return selectedTopicMonth;
       const current = currentTopicMonth();
@@ -1359,16 +1385,7 @@ class ReadersTopics extends HTMLElement {
     let pendingPushTopic = new URLSearchParams(location.search).get('topic');
     const renderList = () => {
       this.stopRail?.();
-      if (pendingPushTopic) {
-        const target = topicsData.find(item => item['Topic ID'] === pendingPushTopic);
-        if (target) {
-          pendingPushTopic = null;
-          selectedTopicMonth = topicMonthKey(target.Date || target.date);
-          renderDetail(target);
-          this.scrollIntoView({block:'start'});
-          return;
-        }
-      }
+      if(pendingPushTopic){location.replace(detailURL(pendingPushTopic));return;}
       currentDetailItem = null;
 
       root.innerHTML = `<div class="topic-month-toolbar">
@@ -1500,7 +1517,11 @@ class ReadersTopics extends HTMLElement {
 
     const renderDetail = async (item) => {
       await window.readersAccess.ready;
-      if (!window.readersAccess.require(() => renderDetail(item))) { renderList(); return; }
+      if(!reader){
+        const open=()=>location.assign(detailURL(item['Topic ID']));
+        if(window.readersAccess.require(open))open();
+        return;
+      }
       const detailUser = window.readersAccess.user;
       if (!Object.prototype.hasOwnProperty.call(item, 'Topic')) {
         try {
@@ -1544,14 +1565,10 @@ class ReadersTopics extends HTMLElement {
           <h2 class="detail-title"></h2>
 
           <div class="detail-content-box">
-            <section class="detail-review-section">
-              <h3 style="font-size:13px;color:#2A6B52;margin:0 0 10px;">리뷰</h3>
-              <div class="detail-body detail-review"></div>
-            </section>
-            <section style="margin-top:28px;padding-top:22px;border-top:1px solid #E5E7EB;">
-              <h3 style="font-size:13px;color:#2A6B52;margin:0 0 10px;">토픽</h3>
-              <div class="detail-body detail-topic"></div>
-            </section>
+            <div class="pages">
+              <section><h3><b>01</b>리뷰 · 나의 독서 기록</h3><div class="detail-body detail-review"></div></section>
+              <section><h3><b>02</b>토픽 · 함께 나눌 이야기</h3><div class="detail-body detail-topic"></div></section>
+            </div>
           </div>
 
           <div class="detail-footer">
@@ -1630,7 +1647,7 @@ class ReadersTopics extends HTMLElement {
       const deleteBtn = root.querySelector("#detail-delete-btn");
 
       const handleBack = () => {
-        renderList();
+        location.assign("/?month="+encodeURIComponent(selectedTopicMonth)+"#discussion");
       };
 
       if (backBtnTop) backBtnTop.addEventListener("click", handleBack);
@@ -1671,8 +1688,7 @@ class ReadersTopics extends HTMLElement {
             topicsData = topicsData.filter(t => t['Topic ID'] !== item['Topic ID']);
             localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData.map(({Topic,Review,Preview,URL,files,version,...summary}) => summary)));
             window.dispatchEvent(new CustomEvent("readers-topic-deleted", { detail: item }));
-            renderList();
-            alert("토픽이 삭제되었습니다.");
+            location.replace("/?month="+encodeURIComponent(selectedTopicMonth)+"#discussion");
           } catch (err) {
             alert(err.message || "토픽 삭제에 실패했습니다.");
           } finally {
@@ -1720,6 +1736,52 @@ class ReadersTopics extends HTMLElement {
         });
     };
 
+    if(reader){
+      const access=window.readersAccess;
+      const message=text=>{
+        const link=document.createElement('a');
+        link.href='/#discussion';link.textContent='토픽 목록으로 돌아가기';
+        root.replaceChildren(text,document.createElement('br'),link);
+      };
+      const read=async()=>{
+        const id=new URLSearchParams(location.search).get('id');
+        if(!id)return message('토픽 주소를 확인해 주세요.');
+        if(!access.user){
+          message('로그인 후 읽을 수 있습니다.');
+          access.require(read);return;
+        }
+        const owner=access.user;
+        try{
+          const [item]=await topicRequestJSON('/api/content?action=getTopics&topicId='+encodeURIComponent(id));
+          if(owner!==access.user)return;
+          if(!item||!Object.hasOwn(item,'Topic'))throw Error();
+          selectedTopicMonth=topicMonthKey(item.Date);
+          await renderDetail(item);
+          if(owner!==access.user)return;
+          document.title=(item.Subject||'토픽')+' · Book Club';
+          const list=document.createElement('section'),heading=document.createElement('h2');
+          list.className='reviews';
+          heading.textContent=topicMonthLabel(selectedTopicMonth)+' · 다른 리뷰';
+          list.append(heading);root.append(list);
+          try{
+            const rows=await topicRequestJSON('/api/content?action=getTopics');
+            for(const r of rows.reverse()){
+              if(r['Topic ID']===id||topicMonthKey(r.Date)!==selectedTopicMonth)continue;
+              const link=document.createElement('a');
+              link.href=detailURL(r['Topic ID']);
+              for(const [tag,value] of [['span',r.Book||'자유 주제'],['strong',r.Subject||'제목 없음'],['small',r.ID]]){
+                const node=document.createElement(tag);node.textContent=value;link.append(node);
+              }
+              list.append(link);
+            }
+            if(list.children.length===1)list.append('이번 달에는 다른 리뷰가 없습니다.');
+          }catch{list.append('다른 리뷰를 불러오지 못했습니다.');}
+        }catch{if(owner===access.user)message('토픽을 찾을 수 없거나 불러오지 못했습니다.');}
+      };
+      window.addEventListener('readers-logout',()=>{root.replaceChildren();location.replace('/#discussion');});
+      access.ready.then(read);
+      return;
+    }
     const cached = localStorage.getItem(CACHE_KEY);
     if (cached) {
       try {
