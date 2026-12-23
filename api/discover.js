@@ -46,7 +46,7 @@ module.exports=async(req,res)=>{
     if(d.action!=='save'||!categories.includes(d.category)||typeof d.title!=='string'||!d.title.trim()||d.title.length>150||
       typeof d.body!=='string'||d.body.length>20000||[d.url,d.imageLink].some(v=>v&&(typeof v!=='string'||v.length>2000||!link(v))))return fail(400,'제목과 링크를 확인해 주세요.');
     let additions;
-    try{additions=parseFiles(d.files||[]);}catch{return fail(400,'이미지와 PDF를 합계 3MB까지 첨부할 수 있습니다.');}
+    try{additions=parseFiles(d.files||[],user);}catch{return fail(400,'PDF는 파일당 20MB, 이미지는 합계 3MB까지 첨부할 수 있습니다.');}
     const props={'제목':{title:rich(d.title.trim())},'분류':{select:{name:d.category}},'본문':{rich_text:rich(d.body)},
       '관련 링크':{url:d.url||null},'이미지 링크':{url:d.imageLink||null}};
     if(additions.length||d.remove?.length){

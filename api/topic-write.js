@@ -37,7 +37,7 @@ module.exports=async(req,res)=>{
         if(item[key]===prev[key])delete fields[name];
     }
     let files;
-    try{files=parseFiles(d.files||[]);}catch{return fail('이미지와 PDF를 총 3MB까지 첨부할 수 있습니다.');}
+    try{files=parseFiles(d.files||[],user);}catch{return fail('PDF는 파일당 20MB, 이미지는 합계 3MB까지 첨부할 수 있습니다.');}
     if(files.length||d.remove?.length){
       if(prev&&(!d.version||!Array.isArray(d.remove)))return fail('첨부 목록을 다시 확인해 주세요.');
       const keep=(page?.properties['첨부파일'].files||[]).filter((_,i)=>!d.remove.includes(i));
