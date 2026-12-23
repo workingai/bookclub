@@ -98,6 +98,12 @@ function start(){
     }
     const active=rows.filter(r=>r.id!==id).filter(r=>category==='전체'||category===r.category);
     for(const r of active.slice(0,limit)){
+      if(!standalone&&grid.childElementCount){
+        const line=el('a',null,'feed-line');
+        line.href=postUrl(r.id);
+        line.append(el('small',r.category),el('strong',r.title),el('span',r.author),el('time',r.date.replaceAll('-','.')));
+        grid.append(line);continue;
+      }
       if(!id){grid.append(feedEntry(r));continue;}
       const card=el('a',null,'taste-card');
       card.href=postUrl(r.id);
@@ -109,7 +115,11 @@ function start(){
     }
     if(id&&!active.length)inner.hidden=true;
     else if(!active.length)bottom.append('아직 글이 없습니다. 첫 번째 취향을 나눠주세요.');
-    if(active.length>limit)bottom.append(button('더 보기 ＋',()=>{limit+=5;draw();}));
+    if(!standalone){
+      const all=el('a','전체 보기 →','feed-all');
+      all.href=board;
+      bottom.append(all);
+    }else if(active.length>limit)bottom.append(button('더 보기 ＋',()=>{limit+=5;draw();}));
   }
   async function load(){
     const current=++serial;

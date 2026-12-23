@@ -123,3 +123,12 @@
  .feed-meta{font-size:13px;gap:8px}
  .feed-media[data-count="3"]{aspect-ratio:1.45}
 }
+
+#apply .feed-line{display:grid;grid-template-columns:76px minmax(0,1fr) 80px 86px;align-items:center;gap:12px;padding:16px 0;border-bottom:1px solid #d8d1c6;text-decoration:none;color:#292a25}
+.feed-line>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.feed-line strong{font-size:15px;font-weight:600}
+.feed-line small,.feed-line:hover strong{color:#285d4b}
+.feed-line span,.feed-line time{font-size:13px;color:#726c64;text-align:right}
+#apply .feed-all{display:inline-block;color:#285d4b;border:1px solid #c8c3b8;border-radius:28px;padding:9px 20px;font-size:14px;text-decoration:none;margin:0 10px}
+#apply .feed-all:hover{background:white}
+@media(max-width:650px){#apply .feed-line{grid-template-columns:62px minmax(0,1fr) 64px;gap:6px}.feed-line time{display:none}.feed-line small,.feed-line span{font-size:12px}.feed-line strong{font-size:14px}}

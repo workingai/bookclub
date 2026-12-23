@@ -906,7 +906,7 @@ function topicMonthLabel(month) {
 
 class ReadersTopics extends HTMLElement {
   disconnectedCallback() {
-    this.cleanupTopicMonth?.();
+    this.stopRail?.();this.cleanupTopicMonth?.();
     window.removeEventListener('readers-open-topic-pdf', this.openTopicPdf);
   }
   connectedCallback() {
@@ -961,17 +961,6 @@ class ReadersTopics extends HTMLElement {
           transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
           box-shadow: 0 1px 3px rgba(0,0,0,0.03);
           user-select: none;
-        }
-        .topic-item:has(.topic-preview){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:13px 10px;padding:22px 26px}
-        .topic-item:has(.topic-preview) .book-badge{justify-self:start;min-width:0;max-width:min(100%,400px);box-sizing:border-box}
-        .topic-item:has(.topic-preview) .topic-main{grid-column:1/-1;grid-row:2;gap:8px}
-        .topic-item:has(.topic-preview) .topic-title{font-size:19px;font-weight:700}
-        .topic-preview{color:#5d605c;font-size:15px;line-height:1.8;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-        @media(max-width:767px){
-          .topic-item:has(.topic-preview){padding:17px;gap:12px 6px}
-          .topic-item:has(.topic-preview) .topic-title{font-size:17px}
-          .topic-item:has(.topic-preview) .topic-meta{font-size:12px;gap:5px}
-          .topic-preview{-webkit-line-clamp:3;font-size:14px}
         }
         .topic-item:hover {
           background: #fffdf8;
@@ -1246,6 +1235,26 @@ class ReadersTopics extends HTMLElement {
             padding: 10px;
           }
         }
+        .topic-list.cards{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 56px)/5);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:5px 0 10px}
+        .cards::-webkit-scrollbar{display:none}
+        .cards .topic-item{scroll-snap-align:start;min-width:0;display:flex;flex-direction:column;align-items:stretch;padding:20px 17px;gap:17px}
+        .cards .topic-item:focus-visible{outline:2px solid #285d4b;outline-offset:-3px}
+        .cards .book-badge{align-self:flex-start;box-sizing:border-box;max-width:100%;min-width:0;padding:5px 10px}
+        .cards .topic-main{gap:10px}
+        .cards .topic-title{align-items:flex-start;font:700 18px/1.5 'Noto Serif KR',serif;white-space:normal}
+        .cards .topic-subject,.cards .topic-preview{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere;white-space:normal}
+        .cards .topic-preview{color:#61605b;font-size:14px;line-height:1.75}
+        .cards .topic-meta{gap:5px;justify-content:space-between;border-top:1px solid #eeeae3;padding-top:12px}
+        .cards .topic-date{color:#77746c}
+        .cards .user-id{overflow:hidden;text-overflow:ellipsis}
+        .cards .arrow-icon{display:none}
+        .rail-controls{display:flex;gap:6px;margin-right:auto}
+        .rail-controls[hidden]{display:none}
+        .rail-controls button{border:1px solid #d3d3cd;background:white;color:#285d4b;font:inherit;font-size:13px;border-radius:20px;padding:7px 11px;cursor:pointer}
+        @media(max-width:1099px){.topic-list.cards{grid-auto-columns:calc((100% - 42px)/4)}}
+        @media(max-width:900px){.topic-list.cards{grid-auto-columns:calc((100% - 28px)/3)}}
+        @media(max-width:700px){.topic-list.cards{grid-auto-columns:calc((100% - 14px)/2)}}
+        @media(max-width:510px){.topic-list.cards{grid-auto-columns:87%}.rail-controls button{padding:7px 9px;font-size:12px}.topic-month-toolbar{gap:6px}.topic-month-select{font-size:13px;padding:8px}}
       </style>
       <div id="topics-root">
         <div id="topics-container" class="topic-list">
@@ -1349,6 +1358,7 @@ class ReadersTopics extends HTMLElement {
 
     let pendingPushTopic = new URLSearchParams(location.search).get('topic');
     const renderList = () => {
+      this.stopRail?.();
       if (pendingPushTopic) {
         const target = topicsData.find(item => item['Topic ID'] === pendingPushTopic);
         if (target) {
@@ -1386,6 +1396,7 @@ class ReadersTopics extends HTMLElement {
         return;
       }
 
+      container.classList.add("cards");
       visibleTopics.forEach((item) => {
         const bookText = item.Book || item.book || '자유 도서/이슈';
         const subjectText = String(item.Subject ?? '').trim() || '제목 없음';
@@ -1450,7 +1461,41 @@ class ReadersTopics extends HTMLElement {
 
         container.appendChild(row);
       });
-
+      if(visibleTopics.length<2)return;
+      const controls=document.createElement('div');
+      controls.className='rail-controls';
+      controls.innerHTML='<button aria-label="이전 토픽">←</button><button>자동 넘김 정지</button><button aria-label="다음 토픽">→</button>';
+      root.querySelector('.topic-month-toolbar').prepend(controls);
+      const [prev,toggle,next]=controls.children;
+      const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+      let running=visibleTopics.length>5&&!reduced.matches,hover=false,touch=false;
+      function sync(){
+        controls.hidden=container.scrollWidth<=container.clientWidth+1;
+        toggle.hidden=visibleTopics.length<=5;
+        toggle.textContent=running?'자동 넘김 정지':'자동 넘김 시작';
+      }
+      const resize=new ResizeObserver(sync);
+      resize.observe(container);sync();
+      function move(direction){
+        const max=container.scrollWidth-container.clientWidth;
+        const step=container.children[1].offsetLeft-container.children[0].offsetLeft;
+        const pos=container.scrollLeft;
+        const left=direction>0&&pos>=max-2?0:direction<0&&pos<=2?max:pos+direction*step;
+        container.scrollTo({left,behavior:reduced.matches?'instant':'smooth'});
+      }
+      prev.onclick=()=>move(-1);
+      next.onclick=()=>move(1);
+      toggle.onclick=()=>{running=!running;sync();};
+      container.onmouseenter=()=>hover=true;
+      container.onmouseleave=()=>hover=false;
+      container.ontouchstart=()=>touch=true;
+      container.ontouchend=container.ontouchcancel=()=>touch=false;
+      const timer=visibleTopics.length>5?setInterval(()=>{
+        if(!running||controls.hidden||hover||touch||document.hidden||container.matches(':focus-within'))return;
+        const box=container.getBoundingClientRect();
+        if(box.top<innerHeight&&box.bottom>0)move(1);
+      },5000):null;
+      this.stopRail=()=>{clearInterval(timer);resize.disconnect();this.stopRail=null;};
     };
 
     const renderDetail = async (item) => {
@@ -1467,6 +1512,7 @@ class ReadersTopics extends HTMLElement {
       if (window.readersAccess.user !== detailUser) return;
 
       if (topicMonthKey(item.Date || item.date) !== activeTopicMonth()) { renderList(); return; }
+      this.stopRail?.();
       currentDetailItem = item;
 
       const bookText = item.Book || item.book || '자유 도서/이슈';
