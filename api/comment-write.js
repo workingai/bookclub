@@ -33,6 +33,12 @@ module.exports=async(req,res)=>{
       return res.json({success:true});
     }
     const parent=await db.parent(topicId);
+    if(topicId.startsWith('n-')){
+      const comment={'Topic ID':topicId,'Comment ID':crypto.randomUUID(),AuthorID:user,Content:value,
+        CreatedAt:new Date().toLocaleString('sv-SE',{timeZone:'Asia/Seoul'})};
+      await db.insert(comment,parent);
+      return res.json({success:true,comment});
+    }
     const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},
       body:JSON.stringify({action,id:user,topicId,content:value}),signal:AbortSignal.timeout(40000)});
     const result=await r.json();

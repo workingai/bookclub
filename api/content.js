@@ -1,4 +1,4 @@
-const {session,noStore,upstream,publicTopics}=require('../lib/access');
+const {session,noStore,publicTopics}=require('../lib/access');
 module.exports=async(req,res)=>{
   noStore(res);
   if(req.method!=='GET')return res.status(405).end();
@@ -14,8 +14,14 @@ module.exports=async(req,res)=>{
       const comments=await require('../lib/comments').list(id);
       return res.status(200).json(req.query.count==='1'?comments.map(()=>({})):comments);
     }
-    const rows=await upstream({action,topicId:req.query.topicId},user);
-    if(!Array.isArray(rows))return res.status(502).json({error:'내용을 불러오지 못했습니다.'});
-    return res.status(200).json(action==='getTopics'&&!user?publicTopics(rows):rows);
+    const topics=require('../lib/topics');
+    if(req.query.topicId){
+      if(!user)return res.status(401).end();
+      if(typeof req.query.topicId!=='string'||req.query.topicId.length>120)return res.status(400).end();
+      const page=await topics.find(req.query.topicId);
+      if(!page||page.properties['미노출'].checkbox)return res.status(404).end();
+      return res.json([topics.row(page,true)]);
+    }
+    return res.json(publicTopics(await topics.list()));
   }catch(_){return res.status(503).json({error:'잠시 후 다시 시도해 주세요.'});}
 };

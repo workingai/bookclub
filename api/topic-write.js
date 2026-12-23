@@ -1,52 +1,52 @@
-const {API,session,noStore,sameOrigin,upstream}=require('../lib/access');
-const {mirror}=require('../lib/topic-mirror');
+const {session,noStore,sameOrigin}=require('../lib/access');
+const {source,properties,notion}=require('../lib/topic-mirror');
+const {find,row}=require('../lib/topics');
+const {parseFiles,upload}=require('../lib/attachments');
 const crypto=require('node:crypto');
-
-// A receipt permits retrying just the mirror, never the original write.
-function receipt(user,id,deleted){
-  return crypto.createHmac('sha256',process.env.BOOKCLUB_PUSH_SECRET)
-    .update(JSON.stringify(['topic-sync-v1',user,id,deleted])).digest('base64url');
-}
-async function sync(user,id,deleted,row){
-  try{
-    if(!deleted&&!row){
-      const rows=await upstream({action:'getTopics'},user);
-      row=rows.find(item=>item['Topic ID']===id);
-      if(!row)return null; // Already deleted after this save.
-      if(!('Review' in row&&'Topic' in row))throw Error('Incomplete row');
-    }
-    await mirror(id,deleted?null:row);
-    return null;
-  }catch(e){
-    console.error('Topic sync pending',e.message.startsWith('Notion ')?e.message:'unavailable');
-    return {action:'retry',topicId:id,deleted,proof:receipt(user,id,deleted)};
-  }
-}
 module.exports=async(req,res)=>{
   noStore(res);
   if(req.method!=='POST')return res.status(405).end();
   const user=session(req)?.user;
   if(!user||!sameOrigin(req))return res.status(403).json({success:false,error:'다시 로그인해 주세요.'});
-  let data;
-  try{data=typeof req.body==='string'?JSON.parse(req.body):req.body;}catch{}
-  const {action,topicId}=data||{};
-  const fail=error=>res.status(200).json({success:false,error});
-  if(action==='retry'){
-    if(typeof topicId!=='string'||typeof data.deleted!=='boolean'||data.proof!==receipt(user,topicId,data.deleted))return res.status(403).end();
-    return res.json({success:true,pending:await sync(user,topicId,data.deleted)});
-  }
-  if(!['addTopic','updateTopic','deleteTopic'].includes(action)||data.id!==user)return fail('로그인 정보를 확인해 주세요.');
-  if(action!=='addTopic'&&(!topicId||typeof topicId!=='string'||typeof data.author!=='string'||
-    (data.author.toLowerCase()!==user.toLowerCase()&&!['admin','관리자'].includes(user))))return fail('작성자와 글 정보를 확인해 주세요.');
+  const fail=error=>res.json({success:false,error});
+  let d;
+  try{d=typeof req.body==='string'?JSON.parse(req.body):req.body;}catch{}
+  if(!['addTopic','updateTopic','deleteTopic'].includes(d?.action)||d.id!==user)return fail('로그인 정보를 확인해 주세요.');
+  const adding=d.action==='addTopic';
+  const id=adding?'n-'+(d.requestId||crypto.randomUUID()):d.topicId;
+  if(typeof id!=='string'||!id||id.length>120||adding&&!/^n-[a-f0-9-]{36}$/i.test(id))return fail('글 정보를 확인해 주세요.');
   try{
-    const response=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(data),signal:AbortSignal.timeout(40000)});
-    if(!response.ok)throw Error('Upstream unavailable');
-    const result=await response.json();
-    if(!result.success)return res.json(result);
-    const added=action==='addTopic';
-    const id=added?result.topic?.['Topic ID']:topicId;
-    if(!id)return res.json({...result,missingId:true});
-    const pending=await sync(user,id,action==='deleteTopic',added?result.topic:null);
-    return res.json({...result,pending});
-  }catch{return res.status(502).json({error:'저장 결과를 확인하지 못했습니다.'});}
+    const page=await find(id);
+    const prev=page&&row(page,true);
+    if(page&&(page.properties['미노출'].checkbox||(prev.ID.toLowerCase()!==user.toLowerCase()&&!['admin','관리자'].includes(user))))return fail('본인 글만 변경할 수 있습니다.');
+    if(!adding&&!page)return fail('글을 찾을 수 없습니다.');
+    if(page&&adding)return res.json({success:true,topic:prev});
+    if(page&&d.version&&d.version!==prev.version)return fail('글이 변경되었습니다. 입력 내용을 복사한 뒤 새로고침해 주세요.');
+    if(d.action==='deleteTopic'){
+      await notion('pages/'+page.id,{in_trash:true},'PATCH');
+      return res.json({success:true});
+    }
+    if(![d.subject,d.book,d.topic].every(v=>typeof v==='string'&&v.trim())||typeof d.review!=='string')return fail('글 제목, 책·작품명, 토픽을 확인해 주세요.');
+    if(d.url&&(!/^https?:\/\//i.test(d.url)||d.url.length>2000))return fail('관련 링크를 확인해 주세요.');
+    const item={'Topic ID':id,ID:prev?.ID||user,Date:prev?.Date||new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'}),
+      Subject:d.subject,Book:d.book,Topic:d.topic,Review:d.review,URL:d.url||''};
+    const fields=properties(item);
+    if(prev){
+      for(const name of ['작성일','작성자','원본 글 ID'])delete fields[name];
+      for(const [name,key] of Object.entries({'제목':'Subject','토픽':'Topic','리뷰':'Review','도서·주제 메모':'Book','관련 링크':'URL'}))
+        if(item[key]===prev[key])delete fields[name];
+    }
+    let files;
+    try{files=parseFiles(d.files||[]);}catch{return fail('이미지와 PDF를 총 3MB까지 첨부할 수 있습니다.');}
+    if(files.length||d.remove?.length){
+      if(prev&&(!d.version||!Array.isArray(d.remove)))return fail('첨부 목록을 다시 확인해 주세요.');
+      const keep=(page?.properties['첨부파일'].files||[]).filter((_,i)=>!d.remove.includes(i));
+      if(keep.length+files.length>5)return fail('최대 5개까지 첨부할 수 있습니다.');
+      for(const f of files)keep.push(await upload(f));
+      fields['첨부파일']={files:keep};
+    }
+    if(!page)await notion('pages',{parent:{type:'data_source_id',data_source_id:source},properties:fields});
+    else if(Object.keys(fields).length)await notion('pages/'+page.id,{properties:fields},'PATCH');
+    return res.json({success:true,topic:item});
+  }catch{return fail('저장 결과를 확인하지 못했습니다. 목록을 확인한 후 다시 시도해 주세요.');}
 };

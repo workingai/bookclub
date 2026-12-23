@@ -1,46 +1,51 @@
-const test=require('node:test'),assert=require('node:assert/strict');
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {token}=require('../lib/access');
 const handler=require('../api/topic-write');
-const {token,API}=require('../lib/access');
-test('topic writes mirror by source ID, preserve manual fields and retry only Notion',async t=>{
+const content=require('../api/content');
+test('Notion topics: upload, private detail, retry, author edit, selective attachment removal and trash',async t=>{
   process.env.BOOKCLUB_PUSH_SECRET='x'.repeat(40);
-  const row={ID:'member','Topic ID':'abc',Subject:'title',Book:'memo',Review:'x'.repeat(1999)+'📖',Topic:'question',Date:'20261010'};
-  const calls=[];
-  let exists=false,offline=false;
-  t.mock.method(global,'fetch',async(url,options)=>{
-    const body=options.body&&JSON.parse(options.body);
-    calls.push({url:String(url),body});
-    let result={};
-    if(String(url)===API)result={success:true,topic:row};
-    else if(String(url).startsWith(API+'?'))result=[row];
-    else if(offline)return {ok:false,status:503};
-    else if(String(url).endsWith('/query')){
-      assert.equal(body.filter.rich_text.equals,'abc');
-      result={results:exists?[{id:'page'}]:[]};
+  const pages=[],uploads=[];
+  t.mock.method(global,'fetch',async(url,opt)=>{
+    assert.ok(url.startsWith('https://api.notion.com/v1/'));
+    const data=opt.body instanceof FormData?opt.body:JSON.parse(opt.body);
+    let result;
+    if(url.endsWith('/query'))result={results:pages};
+    else if(url.endsWith('/file_uploads')){uploads.push(data);result={id:'upload'};}
+    else if(url.endsWith('/send')){assert.ok(data.get('file'));result={status:'uploaded'};}
+    else{
+      if(url.endsWith('/pages'))pages.push({id:'page',last_edited_time:'time',properties:{'미노출':{checkbox:false}}});
+      result=pages[0];
+      if(data.in_trash)result.in_trash=true;
+      for(const [key,v] of Object.entries(data.properties||{})){
+        for(const p of v.title||v.rich_text||[])p.plain_text=p.text.content;
+        if(v.files)v.files=v.files.map(f=>({name:f.name,type:'file',file:{url:'https://example.org/private'}}));
+        result.properties[key]=v;
+      }
     }
     return {ok:true,json:async()=>result};
   });
-  const write=body=>handler({method:'POST',headers:{cookie:'readers_session='+token('member')},body},
-    {setHeader(){},status(){return this},json(v){return v},end(){return null}});
-  const item={id:'member',author:'member',topicId:'abc',action:'updateTopic'};
-  assert.equal((await write({...item,author:'another'})).success,false);
-  assert.equal(calls.length,0);
-  await write({id:'member',action:'addTopic'});
-  const props=calls.at(-1).body.properties;
-  assert.equal(props['리뷰'].rich_text.map(x=>x.text.content).join(''),row.Review);
-  assert.equal(props['작성일'].date.start,'2026-10-10');
-  assert.equal(props['도서·주제 메모'].rich_text[0].text.content,'memo');
-  exists=true;
-  await write(item);
-  assert.match(calls.at(-1).url,/pages\/page$/);
-  for(const key of ['이미지','미노출','도서'])assert.equal(key in calls.at(-1).body.properties,false);
-  offline=true;
-  const result=await write({...item,action:'deleteTopic'});
-  assert.ok(result.success&&result.pending);
-  offline=false;
-  calls.length=0;
-  await write({...result.pending,topicId:'different'});
-  assert.equal(calls.length,0);
-  await write(result.pending);
-  assert.equal(calls.length,2);
-  assert.deepEqual(calls.at(-1).body,{in_trash:true});
+  const headers=id=>id?{cookie:'readers_session='+token(id)}:{};
+  const res={setHeader(){},status(n){this.code=n;return this},json(x){return x},end(){return this.code}};
+  const write=(body,id='member')=>handler({headers:headers(id),method:'POST',body:{...body,id}},res);
+  const read=(topicId,id)=>content({method:'GET',headers:headers(id),query:{action:'getTopics',topicId}},res);
+  const file={name:'first.pdf',data:Buffer.from('%PDF-sample').toString('base64')};
+  const add={action:'addTopic',requestId:require('crypto').randomUUID(),subject:'title',book:'book',review:'x'.repeat(1999)+'📚',topic:'discussion',files:[file]};
+  assert.equal((await write(add,null)).success,false);
+  assert.equal((await write({...add,files:[{...file,name:'bad.exe'}]})).success,false);
+  const saved=await write(add);assert.ok(saved.success);
+  const topicId=saved.topic['Topic ID'];
+  await write(add);assert.equal(uploads.length,1);
+  assert.equal((await read())[0].files,undefined);
+  assert.equal(await read(topicId),401);
+  const [detail]=await read(topicId,'member');
+  assert.equal(detail.Review,add.review);assert.equal(detail.files.length,1);
+  const change={...add,topicId,action:'updateTopic',version:'time',files:[{...file,name:'second.pdf'}],remove:[]};
+  assert.equal((await write(change,'other')).success,false);
+  assert.equal((await write({...change,version:'old'})).success,false);
+  assert.ok((await write(change)).success);
+  assert.equal((await read(topicId,'member'))[0].files.length,2);
+  assert.ok((await write({...change,files:[],remove:[0]})).success);
+  assert.equal((await read(topicId,'member'))[0].files[0].name,'second.pdf');
+  await write({action:'deleteTopic',topicId});assert.ok(pages[0].in_trash);
 });

@@ -60,49 +60,6 @@ window.addEventListener('load', async () => {
   for (const key of Object.keys(localStorage)) if (key.startsWith(retryPrefix)) await retryTopicMirror(key);
 });
 
-async function registerTopic(payload, onStatus = () => {}) {
-  const matches = item => ['ID','Book','Subject','Topic','URL','Review'].every((field, index) =>
-    String(item[field] ?? '') === String(payload[['id','book','subject','topic','url','review'][index]] ?? ''));
-  const readTopics = async timeout => {
-    const rows = await topicRequestJSON(NAV_API_URL + '?action=getTopics&_=' + Date.now(), {}, timeout);
-    if (!Array.isArray(rows)) throw new Error(rows?.error || '토픽 조회 응답 오류');
-    return rows;
-  };
-  // Keep a bounded baseline so an existing identical post cannot confirm this write.
-  let previousIds = null;
-  let previousCount = null;
-  onStatus('등록 준비 중…');
-  try {
-    const before = await readTopics(3000);
-    previousIds = new Set(before.map(item => item['Topic ID']).filter(Boolean));
-    previousCount = before.filter(matches).length;
-  } catch (_) { /* Still allow registration when the baseline read is unavailable. */ }
-  onStatus('등록 중…');
-  let result;
-  try {
-    result = await topicRequestJSON('/api/topic-write', {
-      method: 'POST', mode: 'cors', headers: {'Content-Type':'text/plain'},
-      body: JSON.stringify({action:'addTopic', ...payload})
-    }, 65000);
-    checkTopicMirror(result);
-  } catch (_) { /* Check the sheet because a lost response can follow a successful write. */ }
-  if (result?.success) return result.topic || {
-    ID:payload.id, Book:payload.book, Subject:payload.subject, Topic:payload.topic,
-    URL:payload.url, Review:payload.review,
-    Date:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date())
-  };
-  if (result?.success === false) throw new Error(result.error || '등록에 실패했습니다. 입력 내용을 확인해 주세요.');
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    onStatus('등록 결과 확인 중… (' + attempt + '/2)');
-    try {
-      const matching = (await readTopics(5000)).filter(matches);
-      const added = previousIds && matching.find(item => item['Topic ID'] && !previousIds.has(item['Topic ID']));
-      if (added && previousCount !== null && matching.length > previousCount) return added;
-    } catch (_) { /* Finish after two bounded checks; never automatically send another POST. */ }
-  }
-  throw new Error('등록 결과를 확인하지 못했습니다. 저장되었을 수 있으니 창을 닫고 목록을 새로고침해 확인해 주세요. 중복 등록을 피하려면 바로 다시 등록하지 마세요. 입력 내용은 유지됩니다.');
-}
-
 // Use a native listener: the page renderer does not support string onClick props on buttons.
 document.addEventListener('click', event => {
   const button = event.target.closest?.('[data-topic-pdf-view]');
@@ -111,23 +68,48 @@ document.addEventListener('click', event => {
   window.dispatchEvent(new CustomEvent('readers-open-topic-pdf'));
 });
 
-async function saveTopicEdit(updated, payload) {
-  let failure;
-  try {
-    const result = await topicRequestJSON('/api/topic-write', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)},85000);
-    checkTopicMirror(result);
-    if (!result.success) throw new Error(result.error || '저장에 실패했습니다.');
-  } catch (err) {
-    failure = err;
-    // A lost response can follow a successful write. Confirm before reverting.
-    try {
-      const rows = await topicRequestJSON(NAV_API_URL+'?action=getTopics&_='+Date.now(),{},15000);
-      if (Array.isArray(rows) && rows.some(row => row['Topic ID'] === updated['Topic ID'] && updated['Topic ID'] && ['Book','Subject','Topic','URL','Review'].every(field => String(row[field] || '') === String(updated[field] || '')))) failure = null;
-    } catch (_) { /* Keep the draft when the save cannot be confirmed. */ }
-  }
-  if(failure)throw failure;
+function topicAttachments(form,existing){
+  const picker=form.elements.uploads, list=form.querySelector('.selected'), remove=new Set();
+  const selected=[],previews=[];
+  const release=()=>{for(const url of previews)URL.revokeObjectURL(url);previews.length=0;};
+  const draw=()=>{
+    list.replaceChildren();release();
+    selected.forEach((file,i)=>{
+      const entry=document.createElement('div');
+      if(file.type.startsWith('image/')){
+        const img=document.createElement('img');
+        img.src=URL.createObjectURL(file);previews.push(img.src);img.alt='';entry.append(img);
+      }
+      const btn=document.createElement('button');
+      btn.type='button';btn.textContent='빼기';
+      btn.onclick=()=>{selected.splice(i,1);draw();};
+      entry.append(file.name+' · '+(file.size/1000000).toFixed(2)+' MB',btn);
+      list.append(entry);
+    });
+  };
+  existing.forEach((f,i)=>{
+    const label=document.createElement('label'),box=document.createElement('input');
+    box.type='checkbox';box.onchange=()=>box.checked?remove.add(i):remove.delete(i);
+    label.append(box,' 삭제 · '+f.name);form.querySelector('.existing').append(label);
+  });
+  picker.onchange=()=>{
+    if(picker.files.length+selected.length+existing.length-remove.size>5)alert('기존 파일을 포함해 최대 5개까지 첨부할 수 있습니다.');
+    else{selected.push(...picker.files);draw();}
+    picker.value='';
+  };
+  window.addEventListener('pagehide',release,{once:true});
+  return async status=>{
+    if(selected.length+existing.length-remove.size>5)throw Error('첨부는 최대 5개까지 가능합니다.');
+    const ready=await window.fitClubPhotos(selected.slice(),status);
+    const files=await Promise.all(ready.map(file=>new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve({name:file.name,data:reader.result.split(',')[1]});
+      reader.onerror=()=>reject(Error('파일을 읽지 못했습니다.'));
+      reader.readAsDataURL(file);
+    })));
+    return {files,remove:[...remove]};
+  };
 }
-
 async function setupTopicEditor(form) {
   const access=window.readersAccess;
   const status=document.querySelector('#editor-status');
@@ -156,7 +138,7 @@ async function setupTopicEditor(form) {
     document.querySelector('#taste-view h1').textContent='토픽 수정하기';
     document.title='토픽 수정하기 · Book Club';
     try{
-      const rows=await topicRequestJSON(NAV_API_URL+'?action=getTopics&_='+Date.now(),{},25000);
+      const rows=await topicRequestJSON(NAV_API_URL+'?action=getTopics&topicId='+encodeURIComponent(editId),{},25000);
       if(access.user!==user)return;
       original=rows.find(row=>row['Topic ID']===editId);
       if(!original){status.textContent='글을 찾을 수 없습니다.';return;}
@@ -187,6 +169,8 @@ async function setupTopicEditor(form) {
   window.addEventListener('resize',fit);
   document.fonts.ready.then(fit);
   fit();
+  const prepare=topicAttachments(form,original?.files||[]);
+  const requestId=crypto.randomUUID();
   form.onsubmit=async event=>{
     event.preventDefault();
     if(submit.disabled||access.user!==user)return;
@@ -197,23 +181,21 @@ async function setupTopicEditor(form) {
     message.textContent='';
     submit.disabled=true;
     submit.textContent='저장 중…';
-    const inputs=form.querySelectorAll('input,textarea');
-    inputs.forEach(input=>input.readOnly=true);
+    const inputs=form.querySelectorAll('input,textarea,.selected button');
+    inputs.forEach(input=>input.disabled=true);
     try{
-      let id=editId;
-      if(original){
-        const updated={...original,Book:post.book,Subject:post.subject,Review:post.review,Topic:post.topic,URL:post.url};
-        await saveTopicEdit(updated,{...post,action:'updateTopic',topicId:id,author:original.ID,date:original.Date,
-          oldBook:original.Book??'',oldSubject:original.Subject??'',oldTopic:original.Topic??'',oldURL:original.URL??'',oldReview:original.Review??''});
-      }else{
-        const saved=await registerTopic(post,text=>{submit.textContent=text;});
-        id=saved['Topic ID'];
-      }
+      const attachments=await prepare(text=>{submit.textContent=text;});
+      if(access.user!==user)return;
+      submit.textContent=attachments.files.length?'첨부파일과 글 저장 중…':'저장 중…';
+      const result=await topicRequestJSON('/api/topic-write',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({...post,...attachments,requestId,action:original?'updateTopic':'addTopic',topicId:editId,version:original?.version})},100000);
+      if(!result.success)throw Error(result.error||'저장 결과를 확인하지 못했습니다.');
+      const id=result.topic['Topic ID'];
       if(access.user===user)location.replace(id?'/?topic='+encodeURIComponent(id):'/#discussion');
     }catch(err){
       message.textContent=err.message;
       submit.disabled=false;submit.textContent=label;
-      inputs.forEach(input=>input.readOnly=false);
+      inputs.forEach(input=>input.disabled=false);
     }
   };
 }
@@ -1607,7 +1589,7 @@ class ReadersTopics extends HTMLElement {
       const detailUser = window.readersAccess.user;
       if (!Object.prototype.hasOwnProperty.call(item, 'Topic')) {
         try {
-          const rows = await topicRequestJSON(NAV_API_URL+'?action=getTopics');
+          const rows = await topicRequestJSON(NAV_API_URL+'?action=getTopics&topicId='+encodeURIComponent(item['Topic ID']));
           item = rows.find(row => isSameTopic(row,item));
           if (!item || !Object.prototype.hasOwnProperty.call(item,'Topic')) throw Error('로그인을 다시 해 주세요.');
         } catch (err) { alert(err.message); return; }
@@ -1708,7 +1690,25 @@ class ReadersTopics extends HTMLElement {
       detailBody.textContent = String(topicText).trim() ? topicText : "본문이 비어 있습니다.";
       detailBody.classList.toggle("is-empty", !String(topicText).trim());
 
-      mountTopicComments(root.querySelector(".detail-content-box"), item);
+      const box=root.querySelector('.detail-content-box');
+      if(item.files?.length){
+        const group=document.createElement('section'),title=document.createElement('h3');
+        title.textContent='첨부파일 ('+item.files.length+')';group.append(title);
+        for(const f of item.files){
+          const url=topicLinkURL(f.url);
+          if(!url)continue;
+          const a=document.createElement('a');
+          a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=f.name;
+          a.style.cssText='display:block;margin:14px 0;color:#285d4b;overflow-wrap:anywhere';
+          if(/\.(jpe?g|png|gif|webp)$/i.test(f.name)){
+            const img=document.createElement('img');img.alt='';img.referrerPolicy='no-referrer';img.src=url;
+            img.style.cssText='display:block;max-width:100%;max-height:72vh;margin:8px auto;border-radius:8px';a.prepend(img);
+          }
+          group.append(a);
+        }
+        box.append(group);
+      }
+      mountTopicComments(box,item);
       const backBtnTop = root.querySelector("#detail-back-btn-top");
       const backBtnBottom = root.querySelector("#detail-back-btn-bottom");
       const editBtn = root.querySelector("#detail-edit-btn");
@@ -1738,7 +1738,7 @@ class ReadersTopics extends HTMLElement {
               headers: { "Content-Type": "text/plain" },
               body: JSON.stringify({
                 action: "deleteTopic",
-                topicId: item["Topic ID"],
+                topicId: item["Topic ID"], version:item.version,
                 id: localStorage.getItem("readers_user_id"),
                 author: item.ID ?? item.id ?? item.Writer ?? item.writer ?? "",
                 book: item.Book ?? item.book ?? "",
@@ -1753,8 +1753,8 @@ class ReadersTopics extends HTMLElement {
             const result = await res.json();
             if (!result.success) throw new Error(result.error || "토픽 삭제에 실패했습니다.");
             checkTopicMirror(result);
-            topicsData = topicsData.filter(t => t !== item);
-            localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData.map(({Topic,Review,URL,...summary}) => summary)));
+            topicsData = topicsData.filter(t => t['Topic ID'] !== item['Topic ID']);
+            localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData.map(({Topic,Review,URL,files,version,...summary}) => summary)));
             window.dispatchEvent(new CustomEvent("readers-topic-deleted", { detail: item }));
             renderList();
             alert("토픽이 삭제되었습니다.");
@@ -1782,7 +1782,7 @@ class ReadersTopics extends HTMLElement {
           const hasUpdates = JSON.stringify(processed) !== JSON.stringify(topicsData);
           if (hasUpdates || !root.querySelector(".topic-item, .topic-detail-view")) {
             topicsData = processed;
-            localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData.map(({Topic,Review,URL,...summary}) => summary)));
+            localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData.map(({Topic,Review,URL,files,version,...summary}) => summary)));
             if (!currentDetailItem) {
               renderList();
             } else {
@@ -1838,7 +1838,7 @@ class ReadersTopics extends HTMLElement {
       if (e.detail) {
         // Optimistic UI Update: Prepend newly added topic immediately
         topicsData = [e.detail, ...topicsData.filter(item => !isSameTopic(item, e.detail))];
-        try { localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData.map(({Topic,Review,URL,...summary}) => summary))); } catch (err) { console.warn("Topic cache:", err); }
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData.map(({Topic,Review,URL,files,version,...summary}) => summary))); } catch (err) { console.warn("Topic cache:", err); }
         selectedTopicMonth = '';
         renderDetail(e.detail);
       }
@@ -1854,7 +1854,7 @@ class ReadersTopics extends HTMLElement {
         localStorage.setItem(EDITED_KEY, JSON.stringify(edited));
 
         topicsData = topicsData.map(item => isSameTopic(item, oldTopic) ? updatedTopic : item);
-        localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData.map(({Topic,Review,URL,...summary}) => summary)));
+        localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData.map(({Topic,Review,URL,files,version,...summary}) => summary)));
 
         if (currentDetailItem && isSameTopic(currentDetailItem, oldTopic)) {
           currentDetailItem = updatedTopic;
@@ -1869,7 +1869,7 @@ class ReadersTopics extends HTMLElement {
     window.addEventListener("readers-login", () => { loadData(); });
     window.addEventListener("readers-logout", () => {
       ++topicLoadVersion;
-      topicsData = topicsData.map(({Topic,Review,URL,...summary}) => summary);
+      topicsData = topicsData.map(({Topic,Review,URL,files,version,...summary}) => summary);
       currentDetailItem = null; topicCommentCounts.clear();commentDrafts.clear();
       renderList(); loadData();
     });

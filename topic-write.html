@@ -9,7 +9,8 @@
 <link rel="stylesheet" href="/discover.css?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&amp;display=swap">
 <script defer src="/access.js?v=1"></script>
-<script defer src="/navigation.js?v=35"></script>
+<script defer src="/photos.js?v=1"></script>
+<script defer src="/navigation.js?v=36"></script>
 <style>
 #taste-view.notebook .byline{color:#607567;font-size:14px;margin:4px 0 20px}
 #taste-view.notebook .book-line{display:flex;align-items:center;gap:16px;margin:20px 0 0}
@@ -43,6 +44,10 @@
   .entry em{margin-left:5px;padding:3px 5px}
   .entry b{margin-right:6px}
 }
+.topic-files{padding:12px 0 20px;border-top:1px dashed #c7bda5}
+.topic-files .selected>div{display:flex;gap:12px;align-items:center;margin-top:10px;font-size:14px}
+#taste-view .topic-files img{width:54px;height:54px;border-radius:6px;object-fit:cover;margin:0}
+#taste-view .topic-files button{margin-left:auto;white-space:nowrap}
 </style>
 </head>
 <body class="board-page">
@@ -70,6 +75,13 @@
       <details class="note-links"><summary>관련 링크 추가</summary>
         <label>책 또는 아티클 링크<input type="url" name="url" placeholder="https://"></label>
       </details>
+      <div class="topic-files">
+        <label>사진·파일 첨부<input name="uploads" type="file" accept="image/jpeg,image/png,image/gif,image/webp,application/pdf" multiple></label>
+        <small>JPG, PNG, WebP, GIF, PDF · 최대 5개 · 한 번에 총 3MB까지</small>
+        <small>3MB를 넘으면 사진을 자동으로 압축합니다. GIF와 PDF는 원본으로 첨부됩니다.</small>
+        <div class="existing"></div>
+        <div class="selected" aria-live="polite"></div>
+      </div>
       <p role="status"></p>
       <button type="submit" class="primary">토픽 등록하기</button>
     </form>
