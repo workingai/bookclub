@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Topic 목록 · Book Club</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/discover.css?v=6">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&amp;display=swap">
+<script defer src="/access.js?v=5"></script>
+<script defer src="/photos.js?v=3"></script>
+<script defer src="/navigation.js?v=48"></script>
+<style>
+body{margin:0;background:#f6f4ed;color:#292b28}
+main{width:min(1000px,90%);margin:auto;padding:120px 0 80px}
+.theme{display:grid;grid-template-columns:clamp(165px,18vw,218px) 1fr;gap:6%;align-items:center}
+#meeting-image{width:100%;border-radius:6px;transform:rotate(-2deg);box-shadow:0 10px 25px #37291020}
+.theme small{color:#286049;font-weight:bold;letter-spacing:.05em}
+h1,h2{font:700 clamp(24px,3vw,34px)/1.4 'Gowun Batang',serif;margin:8px 0}
+.theme p{white-space:pre-line;line-height:1.85;word-break:keep-all;overflow-wrap:anywhere}
+.theme p:empty{display:none}
+#meeting-extra{border-left:2px solid #baaf96;padding-left:14px;color:#485a50;font:700 17px/1.7 'Gowun Batang',serif}
+header{display:flex;align-items:center;gap:10px;border-bottom:2px solid #41554b;padding:0 0 14px;flex-wrap:wrap}
+#list{margin-top:56px;scroll-margin-top:95px}
+h2{margin-right:auto;font:italic 700 29px Georgia,serif;color:#285d4b}
+select,.write{box-sizing:border-box;font:inherit;font-size:14px;border-radius:8px;padding:0 15px;height:40px;border:1px solid #cdcac0;color:#284839;background:white}
+.write{display:inline-flex;align-items:center;background:#285d4b;border-color:#285d4b;color:white;text-decoration:none}
+ul{list-style:none;margin:0;padding:0}
+li a{display:block;text-decoration:none;color:inherit;border-bottom:1px solid #dbd7cc;padding:19px 10px;font-weight:500;line-height:1.6;overflow-wrap:anywhere}
+li a:hover,li a:focus-visible{background:#fffdf6;color:#285d4b;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:650px){main{padding-top:96px}.theme{display:block}#meeting-image{width:90px;float:right;margin:0 4px 12px 16px}.theme p{font-size:15px}#list{margin-top:36px}select,.write{padding:0 9px;font-size:13px}li a{padding:16px 2px}header{gap:6px}}
+</style></head>
+<body class="board-page">
+<readers-nav></readers-nav>
+<main id="topic-board" hidden>
+<section class="theme">
+<img id="meeting-image" alt="" hidden>
+<div><small>이달의 주제</small>
+<h1 id="meeting-title">주제를 불러오는 중…</h1>
+<p id="meeting-intro"></p><p id="meeting-extra"></p>
+</div></section>
+<section id="list"><header><h2>Topic</h2>
+<select id="topic-filter" aria-label="등록 월 선택"><option value="">전체</option></select>
+<a class="write" href="/topic-write.html">글쓰기</a></header>
+<ul id="titles"></ul></section>
+</main><p id="board-status" style="padding:110px 5% 0;text-align:center" role="status">토픽을 불러오는 중…</p>
+</body></html>

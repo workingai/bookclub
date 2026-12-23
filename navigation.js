@@ -100,7 +100,7 @@ async function setupTopicEditor(form) {
   window.addEventListener('readers-login',()=>location.reload());
   const user=access.user;
   if(!user){clear();return;}
-  if(!await access.verify()){location.replace('/#discussion');return;}
+  if(!await access.verify()){location.replace('/topic-list.html');return;}
   let original;
   const label=editId?'수정 완료':'토픽 등록하기';
   if(editId){
@@ -192,7 +192,7 @@ class ReadersNav extends HTMLElement {
           
           <div class="nav-links">
             <a href="${prefix}#notice" style="color:#2A6B52;text-decoration:none;">다음 모임</a>
-            <a href="/topic-write.html" style="color:#2A6B52;text-decoration:none;">Topic 등록</a>
+            <a href="/topic-list.html" style="color:#2A6B52;text-decoration:none;">Topic</a>
             <a href="/discover.html" style="color:#2A6B52;text-decoration:none;">취향의 발견</a>
             <a href="${prefix}#archive" style="color:#2A6B52;text-decoration:none;">지난 모임</a>
             
@@ -211,7 +211,7 @@ class ReadersNav extends HTMLElement {
         
         <div id="mobile-menu" class="mobile-menu">
           <a href="${prefix}#notice">다음 모임</a>
-          <a href="/topic-write.html">Topic 등록</a>
+          <a href="/topic-list.html">Topic</a>
           <a href="/discover.html">취향의 발견</a>
           <a href="${prefix}#archive">지난 모임</a>
           <div id="auth-container-mobile" style="display:flex;align-items:center;gap:12px;margin-top:8px;">
@@ -1639,8 +1639,10 @@ class ReadersTopics extends HTMLElement {
       const editBtn = root.querySelector("#detail-edit-btn");
       const deleteBtn = root.querySelector("#detail-delete-btn");
 
+      const from=new URLSearchParams(location.search).get("from");
+      const listURL="/topic-list.html"+(from==="all"?"":"?month="+encodeURIComponent(selectedTopicMonth))+"#list";
       const handleBack = () => {
-        location.assign("/?month="+encodeURIComponent(selectedTopicMonth)+"#discussion");
+        location.assign(listURL);
       };
 
       if (backBtnTop) backBtnTop.addEventListener("click", handleBack);
@@ -1681,7 +1683,7 @@ class ReadersTopics extends HTMLElement {
             topicsData = topicsData.filter(t => t['Topic ID'] !== item['Topic ID']);
             localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData.map(({Topic,Review,Preview,URL,files,version,...summary}) => summary)));
             window.dispatchEvent(new CustomEvent("readers-topic-deleted", { detail: item }));
-            location.replace("/?month="+encodeURIComponent(selectedTopicMonth)+"#discussion");
+            location.replace(listURL);
           } catch (err) {
             alert(err.message || "토픽 삭제에 실패했습니다.");
           } finally {
@@ -1733,7 +1735,7 @@ class ReadersTopics extends HTMLElement {
       const access=window.readersAccess;
       const message=text=>{
         const link=document.createElement('a');
-        link.href='/#discussion';link.textContent='토픽 목록으로 돌아가기';
+        link.href='/topic-list.html';link.textContent='토픽 목록으로 돌아가기';
         root.replaceChildren(text,document.createElement('br'),link);
       };
       const read=async()=>{
@@ -1850,7 +1852,7 @@ customElements.define('readers-topics', ReadersTopics);
 // The hero and Next section always render from the same Notion record.
 function mountMeeting(){
   const el=id=>document.getElementById(id);
-  if(!el('hero-meeting-time')||!el('hero-meeting-time').hasAttribute('data-dc-tpl')){
+  if(!board&&(!el('hero-meeting-time')||!el('hero-meeting-time').hasAttribute('data-dc-tpl'))){
     if(!document.querySelector('x-dc'))return;
     const observer=new MutationObserver(()=>{
       if(el('hero-meeting-time')?.hasAttribute('data-dc-tpl')){observer.disconnect();mountMeeting();}
@@ -1874,6 +1876,7 @@ function mountMeeting(){
     put('hero-meeting-subject',m?.subject||'—');
     put('hero-meeting-place',m?.place||'—');
     put('notice-date',date);put('notice-time',m?range:'—');put('notice-place',m?.place||'—');
+    if(!board){
     const map=el('notice-map-icon');map.replaceChildren();
     if(m?.map){
       const link=document.createElement('a');
@@ -1883,6 +1886,7 @@ function mountMeeting(){
     }
     put('notice-memo',m?.notice?'📌 '+m.notice:'📌 특별한 공지사항이 없습니다.');
     el('notice-memo').hidden=!m;
+    }
     put('meeting-title',m?.subject||fallback);
     put('meeting-intro',m?.intro||'');
     put('meeting-extra',m?.extra||'');
@@ -1894,9 +1898,10 @@ function mountMeeting(){
       a.className='meeting-book-link';
       a.textContent=(a.hostname==='product.kyobobook.co.kr'?'교보문고에서 책 보기':'도서 정보 보기')+' ↗';
       a.style.cssText='display:inline-block;margin-top:12px;color:#285d4b;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:5px';
-      el('notice-memo').before(a);
+      if(board)copy.append(a);else el('notice-memo').before(a);
     }
     const img=el('meeting-image');
+    img.hidden=!!board&&!m;
     img.onerror=()=>{img.onerror=null;img.src='/monthly_reading_doodle.png';};
     img.src=m?.image||'/monthly_reading_doodle.png';
     img.alt=m?.image?m.subject+' 주제 이미지':'책과 메모, 대화를 그린 일러스트';
@@ -1915,7 +1920,51 @@ function mountMeeting(){
   setInterval(()=>{if(!document.hidden)refresh();},300000);
   refresh();
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountMeeting);
+const board=document.getElementById('topic-board');
+if(board){
+  const access=window.readersAccess;
+  const status=document.getElementById('board-status');
+  const filter=document.getElementById('topic-filter');
+  const list=document.getElementById('titles');
+  window.addEventListener('readers-logout',()=>{board.hidden=true;list.replaceChildren();location.replace('/');});
+  async function loadBoard(){
+    if(!access.user){
+      status.textContent='로그인 후 토픽을 볼 수 있습니다.';
+      access.require(loadBoard);return;
+    }
+    board.hidden=false;status.hidden=true;
+    mountMeeting();
+    list.textContent='목록을 불러오는 중…';
+    try{
+      const data=await topicRequestJSON('/api/content?action=getTopics',{},25000);
+      if(!access.user)return;
+      const rows=data.reverse();
+      const months=new Set(rows.map(r=>topicMonthKey(r.Date)).filter(Boolean));
+      for(const m of months)filter.add(new Option(topicMonthLabel(m),m));
+      const month=new URLSearchParams(location.search).get('month');
+      if(months.has(month))filter.value=month;
+      const draw=()=>{
+        list.replaceChildren();
+        for(const r of rows){
+          if(filter.value&&topicMonthKey(r.Date)!==filter.value)continue;
+          const li=document.createElement('li'),a=document.createElement('a');
+          a.textContent=r.Subject?.trim()||'제목 없음';
+          a.href='/topic.html?id='+encodeURIComponent(r['Topic ID'])+'&from='+(filter.value||'all');
+          li.append(a);list.append(li);
+        }
+        if(!list.children.length)list.textContent='아직 등록된 토픽이 없습니다.';
+      };
+      filter.onchange=()=>{
+        history.replaceState(null,'','/topic-list.html'+(filter.value?'?month='+filter.value:'')+'#list');
+        draw();
+      };
+      draw();
+      if(location.hash==='#list')document.getElementById('list').scrollIntoView();
+    }catch{list.textContent='목록을 불러오지 못했습니다. 새로고침해 주세요.';}
+  }
+  access.ready.then(loadBoard);
+}
+else if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountMeeting);
 else mountMeeting();
 })();
 
