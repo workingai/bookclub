@@ -12,6 +12,9 @@ function item(page,user,full=false){
   files.forEach((f,i)=>{
     if(/\.(png|jpe?g|webp|gif)$/i.test(f.name))f.display=picture(f.url,'member',full?1600:800,page,'첨부파일',i);
   });
+  if(full&&files.filter(f=>f.display).length+Number(!!p['이미지 링크'].url)>1){
+    files.forEach((f,i)=>{if(f.display)f.thumb=picture(f.url,'member',160,page,'첨부파일',i);});
+  }
   const lead=picture(link(p['이미지 링크'].url),'member',full?1600:800);
   const images=files.filter(f=>/\.(png|jpe?g|webp|gif)$/i.test(f.name));
   const photos=[...new Set([lead,...images.map(f=>f.display)].filter(Boolean))];

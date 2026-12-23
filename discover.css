@@ -132,3 +132,24 @@
 #apply .feed-all{display:inline-block;color:#285d4b;border:1px solid #c8c3b8;border-radius:28px;padding:9px 20px;font-size:14px;text-decoration:none;margin:0 10px}
 #apply .feed-all:hover{background:white}
 @media(max-width:650px){#apply .feed-line{grid-template-columns:62px minmax(0,1fr) 64px;gap:6px}.feed-line time{display:none}.feed-line small,.feed-line span{font-size:12px}.feed-line strong{font-size:14px}}
+
+.board-page #taste-view.diary-view{background:none;border:0;padding:0;width:min(720px,calc(100% - 36px))}
+.board-page #taste-view.spread{max-width:1140px;width:calc(100% - 36px)}
+#taste-view.diary-view h1{font-family:'Gowun Batang',serif}
+.diary{display:grid;margin:26px 0;box-shadow:0 2px #e2ddcf,0 5px #fffdf7,0 14px 32px #49371a14;border-radius:10px;background:#fffdf7}
+.diary>div{min-width:0;padding:clamp(22px,4vw,52px);border-radius:inherit}
+#taste-view .journal{background:repeating-linear-gradient(transparent 0 35px,#52685a24 35px 36px) content-box;min-height:288px;font:18px/36px 'Gowun Batang',serif}
+#taste-view .journal :is(p,a){margin:0;line-height:36px;overflow-wrap:anywhere}
+#taste-view .journal a{font-weight:bold;text-underline-offset:4px}
+.album{align-self:start;position:sticky;top:80px}
+#taste-view .print{margin:0;position:relative;background:white;padding:10px;box-shadow:0 3px 14px #49371a22;transform:rotate(-1deg)}
+.print:before{content:'';position:absolute;width:26%;height:22px;left:37%;top:-9px;background:#dfd2acc2;transform:rotate(3deg)}
+#taste-view .print img{width:100%;margin:0;max-height:60vh;object-fit:contain}
+.strip{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin-top:26px}
+.board-page #apply .strip button{padding:3px;margin:0;width:54px;height:54px;border-radius:6px;color:#285d4b;background:white}
+.board-page #apply .strip button[aria-pressed=true]{outline:2px solid #285d4b}
+#taste-view .strip img{object-fit:cover;width:100%;height:100%;margin:0;border-radius:3px}
+@media(min-width:801px){
+.spread .diary{grid-template-columns:repeat(2,minmax(0,1fr));background:linear-gradient(90deg,#fffdf7 46%,#f6f2e8 49.5%,#dcd7ca 50%,#f6f2e8 50.5%,#fffdf7 54%)}
+}
+@media(max-width:800px){.album{position:static}.spread .diary{max-width:720px;margin-inline:auto}.diary .journal{font-size:17px}}

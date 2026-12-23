@@ -163,19 +163,58 @@ function start(){
       if(editing){if(r.owner)edit(r);else open('작성자만 수정할 수 있습니다.');return;}
       open(r.title);
       panel.append(el('small',[r.category,r.author,r.date].filter(Boolean).join(' · ')));
-      if(r.imageLink)panel.append(picture(r.lead||r.imageLink));
-      panel.append(el('p',r.body));
-      for(const f of [...r.files,{name:'관련 링크 ↗',url:r.url}]){
-        if(!f.url)continue;
-        if(/\.(png|jpe?g|gif|webp)$/i.test(f.name))panel.append(picture(f.display||f.url));
-        const a=el('a',f.name);a.href=f.url;a.target='_blank';a.rel='noopener noreferrer';panel.append(a);
-      }
+      diary(r);
       if(r.owner)panel.append(button('수정',()=>location.assign(postUrl(id)+'&edit=1')),button('삭제',async e=>{
         if(!await access.verify()||!confirm('이 글을 노션 휴지통으로 옮길까요?'))return;
         const b=e.currentTarget;b.disabled=true;
         try{await api('',{action:'delete',id});location.replace(board);}catch(err){alert(err.message);b.disabled=false;}
       }));
     }catch(e){if(!panel.hidden&&token===panel.firstChild)open(e.message);}
+  }
+  function diary(r){
+    const spread=el('div',null,'diary');
+    const photos=[],links=[];
+    if(r.imageLink)photos.push({display:r.lead,url:r.imageLink});
+    for(const f of r.files||[]){
+      if(f.url)(f.display||/\.(png|jpe?g|gif|webp)$/i.test(f.name)?photos:links).push(f);
+    }
+    if(r.url)links.push({name:'관련 링크 ↗',url:r.url});
+    if(photos.length){
+      const page=el('div',null,'album');
+      const frame=el('a',null,'print'),strip=el('div',null,'strip');
+      frame.target='_blank';frame.rel='noopener noreferrer';
+      function select(i){
+        const f=photos[i],img=picture(f.display||f.url);
+        img.alt=r.title+' 사진 '+(i+1);
+        img.loading='eager';
+        img.onerror=()=>{if(img.src!==new URL(f.url,location.href).href){img.onerror=null;img.src=f.url;}};
+        frame.href=f.url;frame.replaceChildren(img);
+        [...strip.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+      }
+      page.append(frame);
+      if(photos.length>1){
+        photos.forEach((f,i)=>{
+          const b=button('',()=>select(i));
+          b.setAttribute('aria-label','사진 '+(i+1)+' 보기');
+          const thumb=picture(f.thumb||f.display||f.url);
+          thumb.onerror=()=>b.textContent=String(i+1);
+          b.append(thumb);strip.append(b);
+        });
+        page.append(strip);
+      }
+      select(0);spread.append(page);
+    }
+    if(r.body?.trim()||links.length||!photos.length){
+      const note=el('div',null,'journal');
+      if(r.body?.trim())note.append(el('p',r.body));
+      for(const f of links){
+        const a=el('a',f.name);a.href=f.url;a.target='_blank';a.rel='noopener noreferrer';note.append(a);
+      }
+      spread.append(note);
+    }
+    panel.classList.add('diary-view');
+    if(spread.children.length===2)panel.classList.add('spread');
+    panel.append(spread);
   }
   async function edit(r){
     if(!await access.verify()){location.replace(board);return;}
