@@ -11,7 +11,7 @@
 <script src="./access.js?v=1" defer></script>
 <script src="./notifications.js?v=2" defer></script>
 <script defer src="/photos.js?v=2"></script>
-<script defer src="/navigation.js?v=37"></script>
+<script defer src="/navigation.js?v=38"></script>
 <link rel="stylesheet" href="/discover.css?v=3">
 <script src="/discover.js?v=6" defer></script>
 </head>
@@ -137,6 +137,8 @@
   .meeting-copy small{font-size:14px;color:#367259;font-weight:700}
   .meeting-copy h3{font:700 clamp(25px,2.6vw,34px)/1.45 'Noto Serif KR',serif;margin:8px 0 14px;letter-spacing:-.04em}
   .meeting-copy p{font-size:16px;line-height:1.9;color:#39463f;margin:12px 0}
+  .meeting-copy p:empty{display:none}
+  .meeting-copy p,#notice-memo{white-space:pre-line}
   .meeting-copy p:last-child{padding-left:16px;border-left:3px solid #c6d7c3;color:#50685c;font-family:'Gowun Batang',serif;font-weight:700;margin:18px 0 0}
   @media(max-width:767px){
     #notice{padding:48px 16px 32px}
@@ -212,12 +214,12 @@
       </div>
       <div id="notice-memo">로딩 중...</div>
       <div id="book">
-        <img src="./monthly_reading_doodle.png" alt="책과 메모, 대화를 그린 일러스트">
+        <img id="meeting-image" src="./monthly_reading_doodle.png" alt="책과 메모, 대화를 그린 일러스트">
         <div class="meeting-copy">
           <small>이달의 주제</small>
-          <h3>이번 달은 자유 주제</h3>
-          <p>이번 달에는 정해진 책 없이 자유롭게 이야기 나눕니다. 한 달 동안 읽은 책이나 아티클 중 함께 나누고 싶은 내용을 Topic에 자유롭게 올려 주세요. 마음에 남은 문장, 새롭게 알게 된 사실, 함께 생각해 보고 싶은 질문도 좋습니다.</p>
-<p>긴 독후감이 아니어도 괜찮아요. 책 제목이나 아티클 링크와 함께 짧은 감상 한 줄을 남겨 주세요. 서로의 읽을거리를 발견하고, 각자의 생각을 편하게 나눠요!</p>
+          <h3 id="meeting-title">모임 주제를 불러오는 중…</h3>
+          <p id="meeting-intro"></p>
+          <p id="meeting-extra"></p>
         </div>
       </div>
     </article>

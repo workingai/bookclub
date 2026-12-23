@@ -279,95 +279,44 @@ class ReadersNav extends HTMLElement {
         <div style="background:white; padding:32px; border-radius:12px; width:440px; max-width:calc(100vw - 32px); box-shadow:0 20px 40px rgba(0,0,0,0.2); box-sizing:border-box; font-family:'Noto Sans KR',sans-serif; position:relative; color: #333; max-height: 90vh; overflow-y: auto;">
           <button id="admin-modal-close-btn" style="position:absolute; top:16px; right:16px; background:none; border:none; font-size:22px; cursor:pointer; color:#999; line-height:1;">&times;</button>
           
-          <h3 style="margin:0 0 24px; font-size:18px; font-weight:700; color:#2A6B52; border-bottom: 2px solid #E8F0ED; padding-bottom: 12px;">모임 일정 관리 (Admin)</h3>
-          
-          <!-- Date -->
-          <div style="margin-bottom:16px;">
-            <label style="display:block; font-size:13px; color:#444; margin-bottom:8px; font-weight:600;">날짜를 입력하세요</label>
-            <input type="date" id="admin-date-input" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box; font-size:14px; outline:none; font-family:inherit;">
-          </div>
-          
-          <!-- Start Time -->
-          <div style="margin-bottom:16px;">
-            <label style="display:block; font-size:13px; color:#444; margin-bottom:8px; font-weight:600;">시작 시간을 입력하세요</label>
-            <div style="display:flex; gap:8px;">
-              <select id="admin-start-ampm" style="flex:1; padding:10px; border:1px solid #ccc; border-radius:6px; font-size:14px; outline:none; background:white; font-family:inherit;">
-                <option value="오후">오후</option>
-                <option value="오전">오전</option>
-              </select>
-              <select id="admin-start-hour" style="flex:1; padding:10px; border:1px solid #ccc; border-radius:6px; font-size:14px; outline:none; background:white; font-family:inherit;">
-                <option value="2">2시</option>
-                <option value="1">1시</option>
-                <option value="3">3시</option>
-                <option value="4">4시</option>
-                <option value="5">5시</option>
-                <option value="6">6시</option>
-                <option value="7">7시</option>
-                <option value="8">8시</option>
-                <option value="9">9시</option>
-                <option value="10">10시</option>
-                <option value="11">11시</option>
-                <option value="12">12시</option>
-              </select>
-              <select id="admin-start-min" style="flex:1; padding:10px; border:1px solid #ccc; border-radius:6px; font-size:14px; outline:none; background:white; font-family:inherit;">
-                <option value="00">00분</option>
-                <option value="30">30분</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- End Time -->
-          <div style="margin-bottom:16px;">
-            <label style="display:block; font-size:13px; color:#444; margin-bottom:8px; font-weight:600;">종료 시간을 입력하세요</label>
-            <div style="display:flex; gap:8px;">
-              <select id="admin-end-ampm" style="flex:1; padding:10px; border:1px solid #ccc; border-radius:6px; font-size:14px; outline:none; background:white; font-family:inherit;">
-                <option value="오후">오후</option>
-                <option value="오전">오전</option>
-              </select>
-              <select id="admin-end-hour" style="flex:1; padding:10px; border:1px solid #ccc; border-radius:6px; font-size:14px; outline:none; background:white; font-family:inherit;">
-                <option value="5">5시</option>
-                <option value="1">1시</option>
-                <option value="2">2시</option>
-                <option value="3">3시</option>
-                <option value="4">4시</option>
-                <option value="6">6시</option>
-                <option value="7">7시</option>
-                <option value="8">8시</option>
-                <option value="9">9시</option>
-                <option value="10">10시</option>
-                <option value="11">11시</option>
-                <option value="12">12시</option>
-              </select>
-              <select id="admin-end-min" style="flex:1; padding:10px; border:1px solid #ccc; border-radius:6px; font-size:14px; outline:none; background:white; font-family:inherit;">
-                <option value="00">00분</option>
-                <option value="30">30분</option>
-              </select>
-            </div>
-          </div>
-          
-          <!-- Notice -->
-          <div style="margin-bottom:16px;">
-            <label style="display:block; font-size:13px; color:#444; margin-bottom:8px; font-weight:600;">공지할 사항이 있나요?</label>
-            <input type="text" id="admin-notice-input" placeholder="공지할 내용을 입력해 주세요" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box; font-size:14px; outline:none; font-family:inherit;">
-          </div>
-          
-          <!-- Subject -->
-          <div style="margin-bottom:16px;">
-            <label style="display:block; font-size:13px; color:#444; margin-bottom:8px; font-weight:600;">모임 주제를 입력하세요 (예: 히가시노 게이고 특집)</label>
-            <input type="text" id="admin-subject-input" placeholder="모임 주제를 입력해 주세요" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box; font-size:14px; outline:none; font-family:inherit;">
-          </div>
-          
-          <!-- Place & Map URL -->
-          <div style="margin-bottom:24px;">
-            <label style="display:block; font-size:13px; color:#444; margin-bottom:8px; font-weight:600;">장소를 등록하세요</label>
-            <input type="text" id="admin-place-input" placeholder="장소명 (예: 강남역 인근 커뮤니티룸)" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box; font-size:14px; outline:none; font-family:inherit; margin-bottom:8px;">
-            <input type="url" id="admin-map-input" placeholder="지도의 URL 링크를 입력하세요" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box; font-size:14px; outline:none; font-family:inherit;">
-          </div>
-          
-          <div id="admin-modal-error-msg" style="color:#d93025; font-size:12px; margin-bottom:16px; display:none; line-height:1.4;"></div>
-          <button id="admin-modal-submit-btn" style="width:100%; background:#2A6B52; color:white; border:none; padding:12px; border-radius:6px; font-weight:600; font-size:14px; cursor:pointer; transition:background 0.2s ease;">등록 완료</button>
+          <style>
+            #meeting-form label{display:block;margin:13px 0 0;font-size:13px;font-weight:600}
+            #meeting-form :is(input:not([type=checkbox]),select,textarea){display:block;margin-top:6px;width:100%;min-width:0;padding:10px;box-sizing:border-box;border:1px solid #cbd7d0;border-radius:7px;font:inherit;font-weight:400;color:#253930;background:white}
+            #meeting-form textarea{resize:vertical;line-height:1.65}
+            #meeting-form .times{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+            #meeting-form fieldset{border:none;min-width:0;padding:0;margin:0}
+            #meeting-form button{background:#2a6b52;color:white;border:0;border-radius:8px;font-weight:700;padding:13px;width:100%;cursor:pointer}
+            #meeting-form button:disabled{opacity:.6}
+            #meeting-form small{display:block;font-size:12px;color:#59695f;margin-top:6px}
+          </style>
+          <h3 style="color:#285d4b;margin:0">모임 일정 및 주제</h3>
+          <form id="meeting-form">
+            <label>일정 선택<select name="record"></select></label>
+            <fieldset>
+              <label>모임 날짜<input name="date" type="date" required></label>
+              <div class="times">
+                <label>시작<input type="time" name="start" required></label>
+                <label>종료<input type="time" name="end" required></label>
+              </div>
+              <label>장소<input name="place" required></label>
+              <label>지도 링크<input type="url" name="map" placeholder="https://"></label>
+              <label>공지사항<textarea name="notice" rows="2"></textarea></label>
+              <label>이달의 주제<input name="subject" required placeholder="도서명, 작품명 또는 자유 주제"></label>
+              <label>주제 소개<textarea name="intro" rows="5" placeholder="이번 모임에서 함께 나눌 내용을 적어주세요."></textarea></label>
+              <label>추가 안내<textarea name="extra" rows="3" placeholder="준비 사항이나 질문을 적어주세요."></textarea></label>
+              <label>주제 이미지<input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+              <label id="existing-photo"><input type="checkbox" name="remove"> 기존 이미지 삭제</label>
+              <label>이미지 링크<input name="imageLink" type="url" placeholder="https://"></label>
+              <small>첨부 이미지, 이미지 링크, 기본 독서 일러스트 순으로 표시합니다.</small>
+              <label><input name="hidden" type="checkbox"> 홈페이지 미노출</label>
+            </fieldset>
+            <p role="status" style="color:#8b432f;font-size:14px"></p>
+            <button type="submit">새 모임 등록</button>
+          </form>
         </div>
       </div>
+
+
 
       `;
 
@@ -587,137 +536,70 @@ class ReadersNav extends HTMLElement {
       }
     });
 
-    // Admin Modal elements
-    const adminModal = shadow.getElementById("admin-modal");
-    const adminCloseBtn = shadow.getElementById("admin-modal-close-btn");
-    const adminSubmitBtn = shadow.getElementById("admin-modal-submit-btn");
-    const adminDateInput = shadow.getElementById("admin-date-input");
-    const adminStartAmPm = shadow.getElementById("admin-start-ampm");
-    const adminStartHour = shadow.getElementById("admin-start-hour");
-    const adminStartMin = shadow.getElementById("admin-start-min");
-    const adminEndAmPm = shadow.getElementById("admin-end-ampm");
-    const adminEndHour = shadow.getElementById("admin-end-hour");
-    const adminEndMin = shadow.getElementById("admin-end-min");
-    const adminNoticeInput = shadow.getElementById("admin-notice-input");
-    const adminSubjectInput = shadow.getElementById("admin-subject-input");
-    const adminPlaceInput = shadow.getElementById("admin-place-input");
-    const adminMapInput = shadow.getElementById("admin-map-input");
-    const adminErrorMsg = shadow.getElementById("admin-modal-error-msg");
-
-    // Close admin modal
-    adminCloseBtn.addEventListener("click", () => {
-      adminModal.style.display = "none";
+    const adminModal=shadow.getElementById('admin-modal');
+    const form=shadow.getElementById('meeting-form');
+    const record=form.elements.record, save=form.querySelector('button'), feedback=form.querySelector('[role=status]');
+    const fieldset=form.querySelector('fieldset');
+    const keys=['date','start','end','place','map','notice','subject','intro','extra','imageLink'];
+    let meetings=[],busy=false;
+    const selected=()=>meetings.find(m=>m.id===record.value);
+    function fillMeeting(){
+      const m=selected();
+      for(const k of keys)form.elements.namedItem(k).value=m?.[k]||({start:'15:00',end:'18:00'}[k]||'');
+      form.elements.namedItem('hidden').checked=!!m?.hidden;
+      form.elements.photo.value='';
+      form.elements.namedItem('remove').checked=false;
+      shadow.getElementById('existing-photo').style.display=m?.fileName?'block':'none';
+      save.textContent=m?'수정 저장':'새 모임 등록';
+      feedback.textContent='';
+    }
+    record.onchange=fillMeeting;
+    shadow.getElementById('admin-modal-close-btn').onclick=()=>{adminModal.style.display='none';};
+    window.addEventListener('open-admin-modal',async()=>{
+      if(busy||window.readersAccess.user!=='정훈')return;
+      adminModal.style.display='flex';
+      adminModal.firstElementChild.scrollTop=0;
+      busy=fieldset.disabled=record.disabled=save.disabled=true;
+      meetings=[];record.replaceChildren(new Option('새 모임 등록',''));fillMeeting();
+      feedback.textContent='일정을 불러오는 중…';
+      try{
+        const response=await fetch('/api/meetings?admin=1',{cache:'no-store'});
+        const data=await response.json();
+        if(!response.ok)throw Error(data.error);
+        if(window.readersAccess.user!=='정훈')return;
+        meetings=data.rows;
+        for(const m of [...meetings].reverse())record.add(new Option([m.date,m.start,m.subject,m.hidden?'(미노출)':''].join(' '),m.id));
+        const next=meetings.find(m=>!m.hidden&&Date.parse(m.date+'T'+m.end+':00+09:00')>Date.now());
+        record.value=next?.id||'';
+        fillMeeting();fieldset.disabled=record.disabled=save.disabled=false;
+      }catch(e){feedback.textContent=e.message;}
+      finally{busy=false;}
     });
-
-    // Listen to admin event trigger
-    window.addEventListener("open-admin-modal", () => {
-      const savedUser = localStorage.getItem("readers_user_id");
-      if (savedUser !== "정훈") {
-        alert("관리자만 접근할 수 있습니다.");
-        return;
-      }
-      
-      if (adminSubmitBtn.disabled) return;
-      adminStartAmPm.value = adminEndAmPm.value = "오후";
-      adminStartHour.value = "2"; adminEndHour.value = "5";
-      adminStartMin.value = adminEndMin.value = "00";
-      // Reset fields
-      adminDateInput.value = "";
-      adminNoticeInput.value = "";
-      adminSubjectInput.value = "";
-      adminPlaceInput.value = "";
-      adminMapInput.value = "";
-      adminErrorMsg.style.display = "none";
-      
-      adminModal.style.display = "flex";
-    });
-
-    // Admin Submit
-    adminSubmitBtn.addEventListener("click", async () => {
-      if (adminSubmitBtn.disabled) return;
-      if (localStorage.getItem('readers_user_id') !== '정훈') {
-        adminModal.style.display = 'none';
-        return;
-      }
-      const dateVal = adminDateInput.value;
-      const startAmPmVal = adminStartAmPm.value;
-      const startHourVal = adminStartHour.value;
-      const startMinVal = adminStartMin.value;
-      const endAmPmVal = adminEndAmPm.value;
-      const endHourVal = adminEndHour.value;
-      const endMinVal = adminEndMin.value;
-      const noticeVal = adminNoticeInput.value.trim();
-      const subjectVal = adminSubjectInput.value.trim();
-      const placeVal = adminPlaceInput.value.trim();
-      const mapVal = adminMapInput.value.trim();
-      
-      adminErrorMsg.style.display = "none";
-
-      if (!dateVal) {
-        adminErrorMsg.textContent = "날짜를 입력하세요.";
-        adminErrorMsg.style.display = "block";
-        return;
-      }
-      if (!placeVal) {
-        adminErrorMsg.textContent = "장소명을 입력하세요.";
-        adminErrorMsg.style.display = "block";
-        return;
-      }
-
-      const minutes = (ampm, hour, minute) => (Number(hour) % 12 + (ampm === '오후' ? 12 : 0)) * 60 + Number(minute);
-      if (minutes(endAmPmVal, endHourVal, endMinVal) <= minutes(startAmPmVal, startHourVal, startMinVal)) {
-        adminErrorMsg.textContent = '종료 시간은 시작 시간보다 늦어야 합니다.';
-        adminErrorMsg.style.display = 'block';
-        return;
-      }
-      if (mapVal && !topicLinkURL(mapVal)) {
-        adminErrorMsg.textContent = '지도 링크는 http:// 또는 https:// 주소를 입력해 주세요.';
-        adminErrorMsg.style.display = 'block';
-        return;
-      }
-      const startVal = `${startAmPmVal} ${startHourVal}시 ${startMinVal}분`;
-      const endVal = `${endAmPmVal} ${endHourVal}시 ${endMinVal}분`;
-
-      adminSubmitBtn.disabled = true;
-      adminSubmitBtn.textContent = "등록 중...";
-
-      try {
-        const res = await fetch(NAV_API_URL, {
-          method: "POST",
-          mode: "cors",
-          headers: {
-            "Content-Type": "text/plain"
-          },
-          body: JSON.stringify({
-            action: "addMeeting",
-            id: localStorage.getItem("readers_user_id"),
-            date: dateVal,
-            start: startVal,
-            end: endVal,
-            notice: noticeVal,
-            subject: subjectVal,
-            place: placeVal,
-            map: mapVal
-          })
-        });
-        const result = await res.json();
-        if (!result.success) {
-          throw new Error(result.error || "등록에 실패했습니다.");
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      if(busy||window.readersAccess.user!=='정훈')return;
+      const data=Object.fromEntries(keys.map(k=>[k,form.elements.namedItem(k).value.trim()]));
+      if(data.start>=data.end){feedback.textContent='종료 시간을 시작 시간보다 늦게 설정해 주세요.';return;}
+      Object.assign(data,{id:record.value,version:selected()?.version,hidden:form.elements.namedItem('hidden').checked,remove:form.elements.namedItem('remove').checked});
+      const file=form.elements.photo.files[0];
+      busy=fieldset.disabled=record.disabled=save.disabled=true;
+      feedback.textContent='저장 중…';
+      try{
+        if(file){
+          if(!/\.(png|jpe?g|gif|webp)$/i.test(file.name))throw Error('이미지를 선택해 주세요.');
+          [data.file]=await window.prepareClubFiles([file],msg=>feedback.textContent=msg);
         }
+        const response=await fetch('/api/meetings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+        const result=await response.json();
+        if(!response.ok||!result.success)throw Error(result.error||'저장 실패');
+        adminModal.style.display='none';
+        window.dispatchEvent(new CustomEvent('readers-meeting-added',{detail:result}));
+        alert('모임 일정을 저장했습니다.');
+      }catch(e){feedback.textContent=e.message;}
+      finally{busy=fieldset.disabled=record.disabled=save.disabled=false;}
+    };
 
-        alert("다음 모임 일정이 성공적으로 등록되었습니다!");
-        adminModal.style.display = "none";
-        
-        // Notify page to refresh notices if applicable
-        window.dispatchEvent(new CustomEvent("readers-meeting-added"));
-      } catch (err) {
-        adminErrorMsg.textContent = err.message || err.toString();
-        adminErrorMsg.style.display = "block";
-      } finally {
-        adminSubmitBtn.disabled = false;
-        adminSubmitBtn.textContent = "등록 완료";
-      }
-    });
+
 
     // Reset the topic view even when clicking the current section's link again.
     shadow.addEventListener('click', (event) => {
@@ -1871,237 +1753,65 @@ class ReadersTopics extends HTMLElement {
 }
 customElements.define('readers-topics', ReadersTopics);
 // ============================================================
-// Meeting Info Loader — no cache, always fetch from API
-// ============================================================
-function renderMeeting(latest) {
-  if (!latest) return;
-
-  let displayDate = latest.date || '';
-  if (latest.date) {
-    const dObj = new Date(latest.date);
-    if (dObj && !isNaN(dObj.getTime())) {
-      const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
-      displayDate = `${dObj.getMonth() + 1}월 ${dObj.getDate()}일 (${weekdays[dObj.getDay()]})`;
-    }
-  }
-
-  const parseTimeStr = (t) => {
-    if (!t) return '';
-    if (String(t).includes('T')) {
-      const d = new Date(t);
-      if (d && !isNaN(d.getTime())) {
-        let hour = d.getHours();
-        const min = d.getMinutes();
-        const ampm = hour >= 12 ? '오후' : '오전';
-        if (hour > 12) hour -= 12;
-        if (hour === 0) hour = 12;
-        const minStr = min > 0 ? ` ${min}분` : '';
-        return `${ampm} ${hour}시${minStr}`;
-      }
-    }
-    return String(t);
-  };
-
-  const formatTimeRange = (start, end) => {
-    const sParsed = parseTimeStr(start);
-    if (!sParsed) return '';
-    const cleanTime = (t) => t.replace(' 00분', '').trim();
-    const sClean = cleanTime(sParsed);
-    const eParsed = parseTimeStr(end);
-    if (!eParsed) return sClean;
-    const eClean = cleanTime(eParsed);
-    const sParts = sClean.split(' ');
-    const eParts = eClean.split(' ');
-    if (sParts.length === 2 && eParts.length === 2 && sParts[0] === eParts[0]) {
-      return `${sParts[0]} ${sParts[1]}~${eParts[1]}`;
-    }
-    return `${sClean}~${eClean}`;
-  };
-  const displayTime = formatTimeRange(latest.start || latest.time, latest.end);
-
-  const heroTime = document.getElementById("hero-meeting-time");
-  const heroPlace = document.getElementById("hero-meeting-place");
-  const heroSubject = document.getElementById("hero-meeting-subject");
-  if (heroTime) heroTime.textContent = `${displayDate} ${displayTime}`;
-  if (heroPlace) heroPlace.textContent = latest.place || '';
-  if (heroSubject) heroSubject.textContent = latest.subject || '자유 선택 도서 (자유 주제)';
-
-  const noticeDate = document.getElementById("notice-date");
-  const noticeTime = document.getElementById("notice-time");
-  const noticePlace = document.getElementById("notice-place");
-  const noticeMapIcon = document.getElementById("notice-map-icon");
-  const noticeMemo = document.getElementById("notice-memo");
-
-  if (noticeDate) noticeDate.textContent = displayDate;
-  if (noticeTime) noticeTime.textContent = displayTime;
-  if (noticePlace) noticePlace.textContent = latest.place || '';
-  
-  if (noticeMapIcon && latest.map) {
-    noticeMapIcon.innerHTML = `
-      <a href="${latest.map}" target="_blank" title="지도 보기" style="display:inline-flex; align-items:center; color:#2A6B52; transition:color 0.2s ease;">
-        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; cursor:pointer;">
-          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-          <circle cx="12" cy="10" r="3"></circle>
-        </svg>
-      </a>
-    `;
-  } else if (noticeMapIcon) {
-    noticeMapIcon.innerHTML = '';
-  }
-
-  if (noticeMemo) {
-    noticeMemo.innerHTML = latest.notice ? `📌 ${latest.notice}` : '📌 특별한 공지사항이 없습니다.';
-  }
-}
-
-function renderMeetingError(msg) {
-  const heroTime = document.getElementById("hero-meeting-time");
-  const heroPlace = document.getElementById("hero-meeting-place");
-  const heroSubject = document.getElementById("hero-meeting-subject");
-  if (heroTime) heroTime.textContent = msg;
-  if (heroPlace) heroPlace.textContent = "-";
-  if (heroSubject) heroSubject.textContent = "-";
-
-  const noticeDate = document.getElementById("notice-date");
-  const noticeTime = document.getElementById("notice-time");
-  const noticePlace = document.getElementById("notice-place");
-  const noticeMemo = document.getElementById("notice-memo");
-
-  if (noticeDate) noticeDate.textContent = msg;
-  if (noticeTime) noticeTime.textContent = "-";
-  if (noticePlace) noticePlace.textContent = "-";
-  if (noticeMemo) noticeMemo.innerHTML = "📌 구글 Apps Script 연동 상태를 확인해 주세요.";
-}
-
-const MEETING_CACHE_KEY = "readers_meeting_cache";
-
-function isMeetingCacheValid(cachedMeeting) {
-  if (!cachedMeeting || typeof cachedMeeting !== 'object') return false;
-  if (!cachedMeeting.date && !cachedMeeting.subject) return false;
-
-  const dateRaw = String(cachedMeeting.date || '').trim();
-  if (!dateRaw) return true; // If no date field but has subject/place, consider valid
-
-  let cutoffDate = null;
-
-  // Clean date string: replace '.', '년', '월', '일' with '-'
-  const cleanDate = dateRaw.replace(/[.\s년월일]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
-  const parts = cleanDate.split('-');
-
-  if (parts.length >= 3) {
-    const year = parseInt(parts[0], 10);
-    const month = parseInt(parts[1], 10) - 1;
-    const day = parseInt(parts[2], 10);
-    if (!isNaN(year) && !isNaN(month) && !isNaN(day)) {
-      cutoffDate = new Date(year, month, day, 18, 0, 0); // 18:00 (6 PM) on meeting day
-    }
-  }
-
-  if (!cutoffDate || isNaN(cutoffDate.getTime())) {
-    const parsed = Date.parse(dateRaw);
-    if (!isNaN(parsed)) {
-      cutoffDate = new Date(parsed);
-      cutoffDate.setHours(18, 0, 0, 0);
-    }
-  }
-
-  if (!cutoffDate || isNaN(cutoffDate.getTime())) {
-    return true; // If date cannot be parsed, treat as valid to prevent flickering
-  }
-
-  const now = new Date();
-  return now.getTime() <= cutoffDate.getTime();
-}
-
-function loadLatestMeeting(forceRefresh) {
-  let cachedData = null;
-  const cachedStr = localStorage.getItem(MEETING_CACHE_KEY);
-
-  if (cachedStr) {
-    try {
-      cachedData = JSON.parse(cachedStr);
-    } catch(e) {
-      console.error("Failed to parse meeting cache", e);
-    }
-  }
-
-  const hasCachedMeeting = cachedData && cachedData.meeting && (cachedData.meeting.date || cachedData.meeting.subject || cachedData.meeting.place);
-
-  // 1. Render cached meeting immediately if present (0ms lag)
-  if (hasCachedMeeting) {
-    renderMeeting(cachedData.meeting);
-  }
-
-  // Always refresh from the sheet after displaying cached content.
-  fetch(NAV_API_URL + "?action=getMeetings")
-    .then(function(res) {
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      return res.json();
-    })
-    .then(function(data) {
-      if (!Array.isArray(data)) throw new Error(data?.error || "모임 조회 응답 형식이 올바르지 않습니다.");
-      if (data.length > 0) {
-        var latest = data[data.length - 1];
-        localStorage.setItem(MEETING_CACHE_KEY, JSON.stringify({
-          meeting: latest,
-          timestamp: Date.now()
-        }));
-        renderMeeting(latest);
-      } else {
-        localStorage.removeItem(MEETING_CACHE_KEY);
-        renderMeetingError("등록된 모임이 없습니다");
-      }
-    })
-    .catch(function(err) {
-      console.error("Failed to load meeting info:", err);
-      // ONLY render error if we don't already have a valid cached meeting
-      if (!hasCachedMeeting) {
-        renderMeetingError("연동 실패 (구글시트 Apps Script URL 확인 필요)");
-      }
+// The hero and Next section always render from the same Notion record.
+function mountMeeting(){
+  const el=id=>document.getElementById(id);
+  if(!el('hero-meeting-time')||!el('hero-meeting-time').hasAttribute('data-dc-tpl')){
+    if(!document.querySelector('x-dc'))return;
+    const observer=new MutationObserver(()=>{
+      if(el('hero-meeting-time')?.hasAttribute('data-dc-tpl')){observer.disconnect();mountMeeting();}
     });
-}
-
-let isRestoringMeeting = false;
-function setupMeetingObserver() {
-  if (window.__meetingObserverActive) return;
-  window.__meetingObserverActive = true;
-
-  const observer = new MutationObserver(function() {
-    if (isRestoringMeeting) return;
-    const heroTime = document.getElementById("hero-meeting-time");
-    const noticeDate = document.getElementById("notice-date");
-
-    if ((heroTime && heroTime.textContent === "로딩 중...") || (noticeDate && noticeDate.textContent === "로딩 중...")) {
-      const cachedStr = localStorage.getItem(MEETING_CACHE_KEY);
-      if (cachedStr) {
-        try {
-          const cachedData = JSON.parse(cachedStr);
-          if (cachedData && cachedData.meeting && (cachedData.meeting.date || cachedData.meeting.subject)) {
-            isRestoringMeeting = true;
-            renderMeeting(cachedData.meeting);
-            isRestoringMeeting = false;
-          }
-        } catch(e) {}
-      }
+    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-dc-tpl']});
+    return;
+  }
+  let version=0;
+  const put=(id,s)=>{if(el(id))el(id).textContent=s;};
+  const time=t=>{
+    const [h,min]=t.split(':');
+    return (Number(h)<12?'오전 ':'오후 ')+(Number(h)%12||12)+':'+min;
+  };
+  function render(m,error=false){
+    const fallback=error?'모임 정보를 불러오지 못했습니다.':'다음 모임 준비 중';
+    const d=m&&new Date(m.date+'T00:00:00Z');
+    const date=d?(d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일 ('+'일월화수목금토'[d.getUTCDay()]+')':fallback;
+    const start=m?time(m.start):'',end=m?time(m.end):'';
+    const range=start+'~'+(start.slice(0,3)===end.slice(0,3)?end.slice(3):end);
+    put('hero-meeting-time',m?date+' '+range:fallback);
+    put('hero-meeting-subject',m?.subject||'—');
+    put('hero-meeting-place',m?.place||'—');
+    put('notice-date',date);put('notice-time',m?range:'—');put('notice-place',m?.place||'—');
+    const map=el('notice-map-icon');map.replaceChildren();
+    if(m?.map){
+      const link=document.createElement('a');
+      link.href=m.map;link.target='_blank';link.rel='noopener noreferrer';link.title='지도 보기';
+      link.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
+      map.append(link);
     }
-  });
-
-  observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+    put('notice-memo',m?.notice?'📌 '+m.notice:'📌 특별한 공지사항이 없습니다.');
+    el('notice-memo').hidden=!m;
+    put('meeting-title',m?.subject||fallback);
+    put('meeting-intro',m?.intro||'');
+    put('meeting-extra',m?.extra||'');
+    const img=el('meeting-image');
+    img.onerror=()=>{img.onerror=null;img.src='/monthly_reading_doodle.png';};
+    img.src=m?.image||'/monthly_reading_doodle.png';
+    img.alt=m?.image?m.subject+' 주제 이미지':'책과 메모, 대화를 그린 일러스트';
+  }
+  async function refresh(){
+    const current=++version;
+    try{
+      const r=await fetch('/api/meetings',{cache:'no-store'});
+      if(!r.ok)throw Error();
+      const data=await r.json();
+      if(current===version)render(data.meeting);
+    }catch{if(current===version)render(null,true);}
+  }
+  window.addEventListener('readers-meeting-added',e=>{version++;render(e.detail.meeting);});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+  setInterval(()=>{if(!document.hidden)refresh();},300000);
+  refresh();
 }
-
-// Run after DOM is ready
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", function() {
-    setupMeetingObserver();
-    loadLatestMeeting(false);
-  });
-} else {
-  setupMeetingObserver();
-  loadLatestMeeting(false);
-}
-
-// Reload when admin registers a new meeting
-window.addEventListener("readers-meeting-added", function() { loadLatestMeeting(true); });
-
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountMeeting);
+else mountMeeting();
 })();
 
