@@ -75,14 +75,25 @@ module.exports=async(req,res)=>{
     if(d.action!=='save'||!categories.includes(d.category)||typeof d.title!=='string'||!d.title.trim()||d.title.length>150||
       typeof d.body!=='string'||d.body.length>20000||[d.url,d.imageLink].some(v=>v&&(typeof v!=='string'||v.length>2000||!link(v))))return fail(400,'제목과 링크를 확인해 주세요.');
     let additions;
-    try{additions=parseFiles(d.files||[],user);}catch{return fail(400,'PDF는 파일당 20MB, 이미지는 한 장당 3MB까지 첨부할 수 있습니다.');}
+    try{
+      const incoming=d.files||[];
+      if(!Array.isArray(incoming)||incoming.length>5)throw Error();
+      const uploads=parseFiles(incoming.filter(f=>!f.external),user);
+      additions=incoming.map(f=>{
+        if(!f.external)return uploads.shift();
+        if(typeof f.external!=='string'||f.external.length>2000||!link(f.external))throw Error();
+        const u=new URL(f.external);
+        if(u.username||u.password)throw Error();
+        return {name:'photo-'+require('node:crypto').randomUUID()+'.jpg',type:'external',external:{url:u.href}};
+      });
+    }catch{return fail(400,'PDF는 파일당 20MB, 이미지는 한 장당 3MB까지 첨부할 수 있습니다.');}
     const props={'제목':{title:rich(d.title.trim())},'분류':{select:{name:d.category}},'본문':{rich_text:rich(d.body)},
       '관련 링크':{url:d.url||null},'이미지 링크':{url:d.imageLink||null}};
-    if(additions.length||d.remove?.length){
+    if(additions.length||d.remove?.length||d.imageLink){
       const files=(page?.properties['첨부파일'].files||[]).filter((_,i)=>!d.remove?.includes(i));
-      if(files.length+additions.length>5)return fail(400,'첨부는 5개까지 가능합니다.');
-      for(const f of additions)files.push(await upload(f));
-      props['첨부파일']={files};
+      if(files.length+additions.length+Number(!!d.imageLink)>5&&(!page||additions.length||!page.properties['이미지 링크'].url))return fail(400,'첨부는 5개까지 가능합니다.');
+      for(const f of additions)files.push(f.external?f:await upload(f));
+      if(additions.length||d.remove?.length)props['첨부파일']={files};
     }
     if(page)await call('pages/'+page.id,{properties:props},'PATCH');
     else{

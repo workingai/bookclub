@@ -163,3 +163,47 @@
 #taste-view .discussion textarea{background:#fffdf7;resize:vertical;line-height:1.7;padding:16px;margin-bottom:10px}
 #taste-view .discussion form button:last-child{background:#285d4b;color:white;margin-right:0}
 .discussion [role=status]{float:left;margin:8px 0}
+
+.board-page #taste-view.composer{width:min(1140px,calc(100% - 36px));border:0;background:none;padding:0}
+#taste-view.composer .back{float:right;margin:10px 0}
+#taste-view.composer h1{margin-bottom:26px;font-family:'Gowun Batang',serif}
+.composer .leaves{clear:both;display:grid;grid-template-columns:1fr 1fr;background:linear-gradient(90deg,#fffdf6 45%,#f5f1e6 49.3%,#d5cfc0 49.95%,#eee8da 50.2%,#fffdf6 55%);border-radius:14px;box-shadow:0 2px #ccc6b9,0 5px white,0 6px #d6d0c5,0 9px #fffef8,0 18px 32px #483a2321;position:relative}
+.composer .leaves:before{content:'';position:absolute;left:50%;height:100%;border-left:1px dashed #aea794}
+.composer section{padding:44px clamp(24px,4vw,56px) 50px;min-width:0}
+.composer .bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.composer em{font:bold italic 20px Georgia;color:#31644e}
+.composer .photo-page{text-align:center}
+.composer svg{max-width:100%;display:block;margin:6px auto 0}
+.composer h3{font-size:17px;margin:12px 0 8px;word-break:keep-all}
+.composer small{font-size:14px;line-height:1.6}
+#apply #taste-view.composer button{margin:0;border-radius:8px;padding:12px 22px;white-space:nowrap;color:#295b48;font-size:15px}
+#apply #taste-view.composer .green{background:#275b47;color:white;border-color:#275b47;font-weight:bold}
+#apply #taste-view.composer .choose{width:100%;margin:26px 0 18px}
+.composer .or{display:flex;align-items:center;gap:13px;color:#79796e;font-size:13px;margin-bottom:18px}
+.composer .or:before,.composer .or:after{content:'';background:#dcdad0;height:1px;flex:1}
+#taste-view.composer :is(input,select){margin:0;min-width:0;background:#ffffff66;color:inherit;padding:13px}
+#taste-view.composer select{width:auto;font-size:14px;padding:8px}
+#taste-view.composer [name=title]{font:700 25px 'Gowun Batang',serif;margin:25px 0 0;padding:0 0 20px;border:0;border-radius:0;border-bottom:1px solid #c3c7bc;background:none}
+#taste-view.composer textarea{font:18px/40px 'Gowun Batang',serif;color:inherit;background:repeating-linear-gradient(transparent 0 39px,#dadcd3 39px 40px);margin:12px 0 22px;border:0;padding:0;resize:none;overflow:hidden;min-height:320px;border-radius:0}
+#apply #taste-view.composer .text-page button{border:none;padding:8px 0;font-weight:600}
+#taste-view.composer [name=url]{margin-top:10px}
+.composer .actions{margin-top:36px}
+.composer .actions small{margin-right:auto}
+#taste-view.composer .feedback,.composer [role=status]{display:block;color:#964a33;margin-top:10px}
+.composer .preview{position:relative}
+#taste-view.composer .preview img{height:240px;width:100%;object-fit:contain}
+#apply #taste-view.composer .preview button{position:absolute;bottom:6px;right:6px;background:#fffdf6;padding:6px;font-size:13px}
+#apply #taste-view.composer .strip button{padding:3px}
+.composer .strip:empty{display:none}
+.composer .docs small{min-width:0}
+@media(max-width:800px){
+.composer .leaves{display:block;background:#fffdf6}
+.composer .leaves:before{display:none}
+.composer .text-page{border-top:1px dashed #ccc6b9}
+.composer section{padding:26px 18px}
+.composer .actions{flex-wrap:wrap;justify-content:flex-end}
+.composer .actions small{width:100%}
+#taste-view.composer h1{font-size:21px}
+#taste-view.composer .back{font-size:12px;margin:6px 0}
+#taste-view.composer textarea{min-height:240px}
+}
