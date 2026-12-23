@@ -1105,16 +1105,16 @@ class ReadersArchive extends HTMLElement {
         const item = document.createElement("div");
         item.className = "archive-item";
         
-        item.innerHTML = `
-          <div class="book-cover-wrap">
-            <img src="${book.url || ''}" alt="${book.name || ''}" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'100\\' height=\\'100\\' viewBox=\\'0 0 100 100\\'><rect width=\\'100\\' height=\\'100\\' fill=\\'%23efefef\\'/><text x=\\'50%\\' y=\\'50%\\' dominant-baseline=\\'middle\\' text-anchor=\\'middle\\' font-size=\\'12\\' fill=\\'%23999\\'>이미지 없음</text></svg>'">
-          </div>
-          <div class="book-title">${book.name || '제목 없음'}</div>
-          <div class="book-meta">
-            <span>${monthString}</span>
-            <span style="font-size:11px; opacity:0.8;">${book.author || ''}</span>
-          </div>
-        `;
+        item.innerHTML = '<div class="book-cover-wrap"></div><div class="book-title"></div><div class="book-meta"><span></span><span style="font-size:11px;opacity:0.8"></span></div>';
+        const wrap=item.querySelector('.book-cover-wrap');
+        const img=new Image();
+        img.alt=book.name;
+        img.style.cssText='width:100%;height:100%;object-fit:cover;display:block';
+        img.onerror=()=>{wrap.textContent='이미지 없음';};
+        if(book.url){img.src=book.url;wrap.append(img);}else wrap.textContent='이미지 없음';
+        item.querySelector('.book-title').textContent=book.name;
+        item.querySelector('.book-meta span').textContent=monthString;
+        item.querySelector('.book-meta span:last-child').textContent=book.author;
         grid.appendChild(item);
         
         setTimeout(() => {
@@ -1136,44 +1136,14 @@ class ReadersArchive extends HTMLElement {
       renderArchive();
     });
 
-    // 1. Load from Cache (localStorage) immediately for instant display
-    const CACHE_KEY = "readers_archive_cache";
-    const cachedData = localStorage.getItem(CACHE_KEY);
-    if (cachedData) {
-      try {
-        const parsed = JSON.parse(cachedData);
-        if (parsed.length > 0 && parsed[0].name === "공정하다는 착각") {
-          parsed.reverse();
-        }
-        archiveData = parsed;
-        renderArchive();
-      } catch (e) {
-        console.error("Failed to load archive cache", e);
-      }
-    }
-
-    // 2. Fetch from sheet in the background and check if there are any updates
-    fetchWithTimeout(NAV_API_URL + "?action=getArchive")
-      .then(res => {
-        if (!res.ok) {
-          throw new Error(`HTTP 에러! 상태코드: ${res.status}`);
-        }
-        return res.json();
-      })
+    localStorage.removeItem('readers_archive_cache');
+    fetchWithTimeout('/api/archive', {cache:'no-store'}, 18000)
+      .then(res => { if (!res.ok) throw Error('목록을 불러오지 못했습니다.'); return res.json(); })
       .then(data => {
-        if (data.error) {
-          throw new Error(data.error);
-        }
-        // Reverse array so latest meetings (e.g. 곽민수의 다시 만난 고대문명(이집트)) appear first
-        data.reverse();
-
-        // Only update DOM and cache if the data is actually different (new items added/edited)
-        const hasUpdates = JSON.stringify(data) !== JSON.stringify(archiveData);
-        if (hasUpdates) {
-          archiveData = data;
-          localStorage.setItem(CACHE_KEY, JSON.stringify(data));
-          renderArchive();
-        }
+        if (!Array.isArray(data)) throw Error('목록을 확인할 수 없습니다.');
+        archiveData = data;
+        renderArchive();
+        if (!data.length) grid.textContent = '등록된 책이 없습니다.';
       })
       .catch(err => {
         console.error("Background sync failed", err);
