@@ -21,16 +21,27 @@
     const setup=state.setup;
     dialog.innerHTML=`<style>.member-check input:not([type=checkbox]){display:block;width:100%;box-sizing:border-box;padding:10px;margin:4px 0 12px;background:white;border:1px solid #c6d2cc;border-radius:7px;font-size:16px}.member-check button{border:none;border-radius:7px;padding:10px 16px;font:inherit;cursor:pointer}</style>
     <form class="member-check"><h2 style="margin:0;font: bold 23px serif">${setup?'첫 글쓰기 준비':profile?'회원 정보 수정':'글쓰기 PIN 확인'}</h2>
-    <p><strong></strong> 님, ${setup?(state.admin?'관리자 등록 코드와 새 PIN을 입력해 주세요.':'글을 쓸 때 사용할 숫자 6자리 PIN을 정해 주세요.'):profile?'등록된 PIN을 입력해 전화번호를 변경하세요.':'등록한 PIN을 입력해 주세요.'}</p>
-    ${setup&&state.admin?'<label>관리자 등록 코드<input name="code" autocomplete="one-time-code" required></label>':''}
-    <label>${setup?'새 ':''}PIN · 숫자 6자리<input name="pin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="${setup?'new':'current'}-password" required></label>
-    ${setup?'<label>PIN 다시 입력<input name="confirm" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" required></label>':''}
-    ${setup||profile?'<label>전화번호 (선택)<input name="phone" type="tel" autocomplete="tel" placeholder="010-0000-0000"></label><small>입력하면 북클럽 노션 회원 명부에 저장됩니다.</small>':''}
+    <p><strong></strong> 님, ${setup?'글을 쓸 때 사용할 PIN을 정해 주세요.':profile?'등록된 PIN을 입력해 전화번호를 변경하세요.':'등록한 PIN을 입력해 주세요.'}</p>
+    <label>${setup?'새 ':''}PIN · 한글, 영문, 숫자 4~12자<input name="pin" type="password" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="4" maxlength="12" autocomplete="${setup?'new':'current'}-password" required></label>
+    ${setup?'<label>PIN 다시 입력<input name="confirm" type="password" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="4" maxlength="12" autocomplete="new-password" required></label>':''}
+    ${setup||profile?'<label>전화번호 (선택)<input name="phone" type="tel" autocomplete="tel" placeholder="010-0000-0000"></label>':''}
     ${profile&&!setup?'<br><label><input type="checkbox" name="clearPhone"> 기존 전화번호 삭제</label>':''}
     <p role="alert" style="color:#a13520"></p><div style="display:flex;justify-content:end;gap:8px"><button type="button">취소</button><button style="background:#285c49;color:white">${setup?'등록하고 계속':profile?'저장':'확인'}</button></div></form>`;
     document.body.append(dialog);
     dialog.querySelector('strong').textContent=user;
     const form=dialog.querySelector('form'),buttons=form.querySelectorAll('button'),message=form.querySelector('[role=alert]');
+    // Text mode allows Korean IME composition on devices that restrict password fields.
+    const pins=form.querySelectorAll('[name=pin],[name=confirm]');
+    const masked=CSS.supports('-webkit-text-security','disc');
+    const label=document.createElement('label'),show=document.createElement('input');
+    show.type='checkbox';label.append(show,' PIN 보기');
+    pins[pins.length-1].closest('label').after(label);
+    label.style.cssText='display:block;margin-bottom:12px;font-size:13px';
+    const mask=()=>pins.forEach(input=>{
+      input.type=masked||show.checked?'text':'password';
+      input.style.webkitTextSecurity=masked&&!show.checked?'disc':'none';
+    });
+    show.onchange=mask;mask();
     const owner=user;
     return new Promise(resolve=>{
       dialog.onclose=()=>{busy=false;dialog.remove();resolve(dialog.returnValue==='ok');};

@@ -16,17 +16,19 @@ test('read before enrollment, verify for writes and update optional phone',async
  const send=(body,handler=auth)=>handler({method:'POST',headers:{cookie},body:{id:'sample',...body}},{setHeader(k,v){if(k==='Set-Cookie')cookie=v.split(';')[0]},status(n){this.code=n;return this},json(x){return {...x,status:this.code}}});
  assert.equal((await send({write:true})).write,false);
  assert.equal((await send({},write)).status,403);
- const setup={action:'verify',code,pin,confirm:pin};
+ const setup={action:'verify',pin,confirm:pin};
  p.권한.select.name='관리자';
- assert.equal((await send({...setup,admin:false,code:undefined})).status,403);
- assert.equal((await send({...setup,code:'invalid'})).status,403);
- assert.equal((await send(setup)).write,true);
+ for(const bad of ['가B1','1234567890123','abc!','a bc'])assert.equal((await send({...setup,pin:bad,confirm:bad})).status,400);
+ for(const valid of ['독서모임','Book','가나다라Ab123456']){
+   p.인증값.rich_text=[];
+   assert.equal((await send({...setup,pin:valid,confirm:valid})).write,true);
+   assert.equal((await send({action:'verify',pin:valid.normalize('NFD')})).write,true);
+ }
  p['PIN 등록'].checkbox=false;
  assert.equal((await send({})).setup,false);
  p.권한.select.name='일반회원';
  assert.equal((await send({})).setup,true);
  p.인증값.rich_text=[];
- delete setup.code;
  assert.equal((await send({...setup,confirm:'000000'})).status,400);
  assert.equal((await send(setup)).write,true);
  assert.equal(p.등록키.rich_text.length,0);

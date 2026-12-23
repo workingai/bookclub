@@ -38,20 +38,19 @@ module.exports=async(req,res)=>{
     const stored=reset?'':rich(p.인증값);
     const result={success:true,user,admin,setup:!stored,write:!!(get&&current.write&&stored&&current.admin===admin)};
     if(verify){
-      const pin=String(data.pin||'');
-      if(!/^\d{6}$/.test(pin))return fail(400,'PIN은 숫자 6자리로 입력해 주세요.');
+      const pin=String(data.pin||'').normalize('NFC');
+      if(!/^[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9]{4,12}$/u.test(pin))return fail(400,'PIN은 한글, 영문, 숫자로 4~12자 입력해 주세요.');
       if(!reset&&Date.parse(p.잠금.date?.start)>Date.now())return fail(429,'잠시 후 다시 시도해 주세요. 잠금은 15분 후 해제됩니다.');
       const patch=properties=>notion('pages/'+page.id,{properties},'PATCH');
       const [salt,digest]=stored.split('.');
-      const code=crypto.createHash('sha256').update(String(data.code||'').trim().toLowerCase()).digest('hex');
-      if(stored?!equal(await hash(pin,salt,page.id),digest):admin&&!equal(code,rich(p.등록키))){
+      if(stored&&!equal(await hash(pin,salt,page.id),digest)){
         const n=(p.실패.number||0)+1;
         await patch({실패:{number:n>=5?0:n},잠금:{date:n>=5?{start:new Date(Date.now()+900000).toISOString()}:null}});
-        return fail(403,n>=5?'5회 오류로 15분간 잠겼습니다.':stored?'PIN을 확인해 주세요.':'개인 등록 코드를 확인해 주세요.');
+        return fail(403,n>=5?'5회 오류로 15분간 잠겼습니다.':'PIN을 확인해 주세요.');
       }
       const changes={실패:{number:0},잠금:{date:null}};
       if(!stored){
-        if(pin!==data.confirm)return fail(400,'두 PIN이 일치하지 않습니다.');
+        if(pin!==String(data.confirm||'').normalize('NFC'))return fail(400,'두 PIN이 일치하지 않습니다.');
         const random=crypto.randomBytes(16).toString('hex');
         changes.인증값={rich_text:chunks(random+'.'+await hash(pin,random,page.id))};
         changes.등록키={rich_text:[]};
