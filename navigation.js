@@ -100,7 +100,7 @@ async function setupTopicEditor(form) {
   window.addEventListener('readers-login',()=>location.reload());
   const user=access.user;
   if(!user){clear();return;}
-  if(!await access.verify()){location.replace('/#topic');return;}
+  if(!await access.verify()){location.replace('/#discussion');return;}
   let original;
   const label=editId?'수정 완료':'토픽 등록하기';
   if(editId){
@@ -1792,4 +1792,5 @@ function mountMeeting(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountMeeting);
 else mountMeeting();
 })();
+
 
