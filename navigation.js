@@ -1519,12 +1519,20 @@ class ReadersTopics extends HTMLElement {
 
     let topicsData = [];
     let currentDetailItem = null;
-    let selectedTopicMonth = ''; // Empty follows the current month automatically.
+    let selectedTopicMonth = ''; // Empty means automatic. Respect explicit choices, including empty months.
+    const activeTopicMonth = () => {
+      if (selectedTopicMonth) return selectedTopicMonth;
+      const current = currentTopicMonth();
+      const hasPosts = month => topicsData.some(item => topicMonthKey(item.Date || item.date) === month);
+      if (hasPosts(current)) return current;
+      const previous = pastTopicMonths(current)[0];
+      return previous && hasPosts(previous) ? previous : current;
+    };
     // Add each published monthly PDF here; unpublished months must not fall back to another month.
     const topicPdfByMonth = { '2026-10': '/topics/2026-10/', '2026-11': '/topics/2026-11/' };
     this.openTopicPdf = () => {
       if (!window.readersAccess.require(this.openTopicPdf)) return;
-      const month = selectedTopicMonth || currentTopicMonth();
+      const month = activeTopicMonth();
       const pdf = topicPdfByMonth[month];
       if (pdf) {
         window.open(pdf, '_blank', 'noopener');
@@ -1623,20 +1631,21 @@ class ReadersTopics extends HTMLElement {
       const currentMonth = currentTopicMonth();
       [currentMonth, ...pastTopicMonths(currentMonth)].forEach(month => {
         const option = document.createElement('option');
-        option.value = month === currentMonth ? '' : month;
+        option.value = month;
         option.textContent = topicMonthLabel(month);
         monthSelect.append(option);
       });
-      monthSelect.value = selectedTopicMonth;
+      const activeMonth = activeTopicMonth();
+      monthSelect.value = activeMonth;
       monthSelect.addEventListener('change', () => {
         selectedTopicMonth = monthSelect.value;
         renderList();
       });
       const container = root.querySelector("#topics-container");
 
-      const visibleTopics = topicsData.filter(item => topicMonthKey(item.Date || item.date) === (selectedTopicMonth || currentTopicMonth()));
+      const visibleTopics = topicsData.filter(item => topicMonthKey(item.Date || item.date) === activeMonth);
       if (visibleTopics.length === 0) {
-        container.innerHTML = `<div style="text-align: center; color: oklch(0.5 0.02 60); font-size: 14px; padding: 40px 0;">${selectedTopicMonth ? topicMonthLabel(selectedTopicMonth) + '에 등록된 토픽이 없습니다.' : '이번 달에 등록된 토픽이 없습니다. 첫 번째 토픽을 등록해 보세요!'}</div>`;
+        container.innerHTML = `<div style="text-align: center; color: oklch(0.5 0.02 60); font-size: 14px; padding: 40px 0;">${activeMonth !== currentMonth ? topicMonthLabel(activeMonth) + '에 등록된 토픽이 없습니다.' : '이번 달에 등록된 토픽이 없습니다. 첫 번째 토픽을 등록해 보세요!'}</div>`;
         return;
       }
 
@@ -1714,7 +1723,7 @@ class ReadersTopics extends HTMLElement {
       }
       if (window.readersAccess.user !== detailUser) return;
 
-      if (topicMonthKey(item.Date || item.date) !== (selectedTopicMonth || currentTopicMonth())) { renderList(); return; }
+      if (topicMonthKey(item.Date || item.date) !== activeTopicMonth()) { renderList(); return; }
       currentDetailItem = item;
 
       const bookText = item.Book || item.book || '자유 도서/이슈';
@@ -1935,7 +1944,7 @@ class ReadersTopics extends HTMLElement {
     const checkTopicMonth = () => {
       if (!this.isConnected) return;
       const month = currentTopicMonth();
-      if (month !== displayedMonth) { displayedMonth = month; renderList(); loadData(); }
+      if (month !== displayedMonth) { displayedMonth = month; selectedTopicMonth = ''; renderList(); loadData(); }
     };
     const monthTimer = setInterval(checkTopicMonth, 60000);
     document.addEventListener('visibilitychange', checkTopicMonth);
