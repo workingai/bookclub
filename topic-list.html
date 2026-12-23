@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&amp;display=swap">
 <script defer src="/access.js?v=5"></script>
 <script defer src="/photos.js?v=3"></script>
-<script defer src="/navigation.js?v=48"></script>
+<script defer src="/navigation.js?v=49"></script>
 <style>
 body{margin:0;background:#f6f4ed;color:#292b28}
 main{width:min(1000px,90%);margin:auto;padding:120px 0 80px}
@@ -27,8 +27,20 @@ h2{margin-right:auto;font:italic 700 29px Georgia,serif;color:#285d4b}
 select,.write{box-sizing:border-box;font:inherit;font-size:14px;border-radius:8px;padding:0 15px;height:40px;border:1px solid #cdcac0;color:#284839;background:white}
 .write{display:inline-flex;align-items:center;background:#285d4b;border-color:#285d4b;color:white;text-decoration:none}
 ul{list-style:none;margin:0;padding:0}
-li a{display:block;text-decoration:none;color:inherit;border-bottom:1px solid #dbd7cc;padding:19px 10px;font-weight:500;line-height:1.6;overflow-wrap:anywhere}
-li a:hover,li a:focus-visible{background:#fffdf6;color:#285d4b;text-decoration:underline;text-underline-offset:4px}
+li a{display:grid;grid-template-columns:18% minmax(0,1fr) 12% 90px;align-items:center;gap:18px;text-decoration:none;color:inherit;border-bottom:1px solid #dbd7cc;padding:19px 10px;font-weight:500;line-height:1.6;overflow-wrap:anywhere}
+li a:hover,li a:focus-visible{background:#fffdf6;color:#285d4b}
+.list-book{font-size:13px;font-weight:600;color:#285d4b;background:#ede9dd;padding:4px 10px;border-radius:6px;justify-self:start;box-sizing:border-box;max-width:100%}
+.list-title{font-weight:600;word-break:keep-all}
+.list-title b{color:#286049;white-space:nowrap;margin-left:6px;font-size:14px}
+.list-author,time{text-align:right;font-size:14px;color:#50534e}
+time{font-size:13px;color:#726f65;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:760px){
+ li a{grid-template-columns:minmax(0,1fr) minmax(0,auto) auto;gap:9px}
+ .list-title{grid-row:2;grid-column:1/-1}
+ .list-book,.list-author,time{font-size:12px}
+ .list-book{padding:3px 7px}
+ .list-author{max-width:24vw}
+}
 @media(max-width:650px){main{padding-top:96px}.theme{display:block}#meeting-image{width:90px;float:right;margin:0 4px 12px 16px}.theme p{font-size:15px}#list{margin-top:36px}select,.write{padding:0 9px;font-size:13px}li a{padding:16px 2px}header{gap:6px}}
 </style></head>
 <body class="board-page">

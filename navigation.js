@@ -1938,6 +1938,7 @@ if(board){
     try{
       const data=await topicRequestJSON('/api/content?action=getTopics',{},25000);
       if(!access.user)return;
+      const counts=topicRequestJSON('/api/content?action=getCommentCounts',{},45000).catch(()=>({}));
       const rows=data.reverse();
       const months=new Set(rows.map(r=>topicMonthKey(r.Date)).filter(Boolean));
       for(const m of months)filter.add(new Option(topicMonthLabel(m),m));
@@ -1948,7 +1949,21 @@ if(board){
         for(const r of rows){
           if(filter.value&&topicMonthKey(r.Date)!==filter.value)continue;
           const li=document.createElement('li'),a=document.createElement('a');
-          a.textContent=r.Subject?.trim()||'제목 없음';
+          const book=document.createElement('span'),title=document.createElement('span');
+          const author=document.createElement('span'),date=document.createElement('time');
+          book.className='list-book';book.textContent=r.Book?.trim()||'자유 주제';
+          title.className='list-title';title.textContent=r.Subject?.trim()||'제목 없음';
+          author.className='list-author';author.textContent=r.ID||'익명';
+          date.dateTime=(r.Date||'').slice(0,10);date.textContent=date.dateTime.replaceAll('-','.');
+          a.append(book,title,author,date);
+          counts.then(values=>{
+            const count=values[r['Topic ID']];
+            if(count>0){
+              const badge=document.createElement('b');
+              badge.textContent='('+count+')';badge.setAttribute('aria-label','댓글 '+count+'개');
+              title.append(badge);
+            }
+          });
           a.href='/topic.html?id='+encodeURIComponent(r['Topic ID'])+'&from='+(filter.value||'all');
           li.append(a);list.append(li);
         }
