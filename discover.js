@@ -147,7 +147,7 @@ function start(){
         <label>이미지 링크<input name="imageLink" type="url" placeholder="https://"></label>
       </details>
       <label>사진·파일 추가<input name="uploads" type="file" accept="image/jpeg,image/png,image/gif,image/webp,application/pdf" multiple></label>
-      <small>JPG, PNG, GIF, WebP, PDF · 최대 5개 · 총 3MB 초과 시 사진 자동 압축 (GIF·PDF 제외)</small>`;
+      <small>JPG, PNG, GIF, WebP, PDF · 최대 5개 · PDF는 파일당 20MB · 이미지는 합계 3MB까지 자동 압축 (GIF 제외)</small>`;
     const date=r.date||new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
     form.querySelector('time').textContent=date.replaceAll('-',' . ');
     const links=form.querySelector('details');
@@ -180,15 +180,10 @@ function start(){
       try{
         const selected=[...fields.uploads.files];
         if(selected.length+(r.files?.length||0)-remove.size>5)throw Error('첨부는 최대 5개까지 가능합니다.');
-        const ready=await window.fitClubPhotos(selected,msg=>message.textContent=msg);
+        const files=await window.prepareClubFiles(selected,msg=>message.textContent=msg);
         if(!form.isConnected)return;
         message.textContent='저장 중…';
         const data=Object.fromEntries(new FormData(form));delete data.uploads;
-        const files=await Promise.all(ready.map(f=>new Promise((resolve,reject)=>{
-          const reader=new FileReader();
-          reader.onload=()=>resolve({name:f.name,data:reader.result.split(',')[1]});
-          reader.onerror=()=>reject(Error('파일을 읽을 수 없습니다.'));reader.readAsDataURL(f);
-        })));
         if(!form.isConnected||!access.user)return;
         await api('',{...data,action:'save',id:r.id,remove:[...remove],files});
         if(form.isConnected)location.replace(r.id?postUrl(r.id):board);

@@ -100,13 +100,7 @@ function topicAttachments(form,existing){
   window.addEventListener('pagehide',release,{once:true});
   return async status=>{
     if(selected.length+existing.length-remove.size>5)throw Error('첨부는 최대 5개까지 가능합니다.');
-    const ready=await window.fitClubPhotos(selected.slice(),status);
-    const files=await Promise.all(ready.map(file=>new Promise((resolve,reject)=>{
-      const reader=new FileReader();
-      reader.onload=()=>resolve({name:file.name,data:reader.result.split(',')[1]});
-      reader.onerror=()=>reject(Error('파일을 읽지 못했습니다.'));
-      reader.readAsDataURL(file);
-    })));
+    const files=await window.prepareClubFiles(selected.slice(),status);
     return {files,remove:[...remove]};
   };
 }
