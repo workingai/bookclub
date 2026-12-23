@@ -39,7 +39,7 @@ module.exports=async(req,res)=>{
     const stored=reset?'':rich(p.인증값);
     const result={success:true,user,admin,setup:!stored,write:!!(get&&current.write&&stored&&current.admin===admin)};
     const unlocked=!!(stored&&current?.write&&current.profileKey===stored.split('.')[0]&&current.profileUntil>Date.now()&&current.admin===admin);
-    const profile=()=>({role,joined:p.가입일?.date?.start||'',status:p.상태.select.name,unlocked,
+    const profile=()=>({hasPhone:!!p.전화번호?.phone_number,unlocked,
       ...(unlocked?{remaining:current.profileUntil-Date.now(),phone:p.전화번호?.phone_number||''}:{})});
     if(get&&req.query?.profile==='1')result.profile=profile();
     if(update&&!unlocked)return fail(403,'PIN 확인 시간이 지났습니다. 다시 확인해 주세요.');
@@ -73,7 +73,7 @@ module.exports=async(req,res)=>{
       }
       await patch(changes);
       result.write=true;result.setup=false;
-      setCookie(res,user,{...result,profileKey});
+      setCookie(res,user,{...result,profileKey:verify&&data.profile===true?profileKey:undefined});
       return res.status(200).json(result);
     }
     if(!get)setCookie(res,user,result);

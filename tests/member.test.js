@@ -44,11 +44,14 @@ test('read before enrollment, verify for writes and update optional phone',async
  const change={action:'updateProfile',phone:'',newPin:'새번호7',confirm:'새번호7'};
  assert.equal((await send(change)).status,403);
  await send({action:'verify',pin});
+ assert.equal((await send(change)).status,403);
+ await send({action:'verify',pin,profile:true});
  assert.equal((await send({...change,confirm:'wrong'})).status,400);
  assert.equal((await send({...change,id:'other'})).status,403);
  assert.equal((await send({...change,role:'관리자'})).success,true);
- assert.equal((await profile()).phone,'');
- assert.equal((await profile()).role,'일반회원');
+ assert.equal((await profile()).hasPhone,false);
+ assert.equal(p.권한.select.name,'일반회원');
+ assert.equal((await send(change)).status,403);
  assert.equal((await send({action:'verify',pin})).status,403);
  assert.equal((await send({action:'verify',pin:change.newPin})).write,true);
  p.상태.select.name='휴면';
