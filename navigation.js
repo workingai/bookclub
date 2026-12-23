@@ -1300,17 +1300,10 @@ class ReadersTopics extends HTMLElement {
       const previous = pastTopicMonths(current)[0];
       return previous && hasPosts(previous) ? previous : current;
     };
-    // Add each published monthly PDF here; unpublished months must not fall back to another month.
-    const topicPdfByMonth = { '2026-10': '/topics/2026-10/', '2026-11': '/topics/2026-11/' };
     this.openTopicPdf = () => {
       if (!window.readersAccess.require(this.openTopicPdf)) return;
       const month = activeTopicMonth();
-      const pdf = topicPdfByMonth[month];
-      if (pdf) {
-        window.open(pdf, '_blank', 'noopener');
-      } else {
-        alert(topicMonthLabel(month) + ' 토픽 자료는 아직 없거나 준비 중입니다.');
-      }
+      if(/^20\d{2}-(?:0[1-9]|1[0-2])$/.test(month))window.open('/topics/'+month+'/', '_blank', 'noopener');
     };
     window.addEventListener('readers-open-topic-pdf', this.openTopicPdf);
     const root = shadow.getElementById("topics-root");
