@@ -249,11 +249,50 @@ function start(){
       reset();drawComments();form.hidden=false;
     }catch(e){box.append(el('p',e.message),button('댓글 다시 불러오기',()=>{box.remove();discussion(post);}));}
   }
+  function pdfButtons(r,files){
+    const group=el('div',null,'pdf-buttons');
+    for(const file of files){
+      const label=el('span','다운로드');
+      const b=button('',async()=>{
+        if(b.disabled)return;
+        b.disabled=true;label.textContent='받는 중…';
+        try{
+          const get=async url=>{
+            const res=await fetch(url,{referrerPolicy:'no-referrer'});
+            if(!res.ok)throw Error();
+            const blob=await res.blob();
+            if(await blob.slice(0,5).text()!=='%PDF-')throw Error();
+            return blob;
+          };
+          let blob;
+          try{blob=await get(file.url);}
+          catch{
+            const fresh=await api('?id='+encodeURIComponent(r.id));
+            const updated=fresh.files[r.files.indexOf(file)];
+            if(updated?.name!==file.name)throw Error();
+            blob=await get(updated.url);
+          }
+          const a=el('a');a.download=file.name;a.href=URL.createObjectURL(blob);
+          a.hidden=true;document.body.append(a);a.click();a.remove();
+          setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+          label.textContent='다운로드';
+        }catch{label.textContent='다시 시도';}
+        finally{b.disabled=false;}
+      },'pdf-download');
+      b.title=file.name+' 다운로드';
+      b.innerHTML='<svg width="31" height="35" viewBox="0 0 32 36" aria-hidden="true"><path d="M6 2h13l8 8v22H6Z M19 2v8h8" fill="white" stroke="#b53b32" stroke-width="1.6" stroke-linejoin="round"/><rect x="1" y="14" width="29" height="14" rx="3" fill="#b53b32"/><text x="15.5" y="24.5" fill="white" font-family="Arial,sans-serif" text-anchor="middle" font-size="10" font-weight="bold">PDF</text></svg>';
+      b.append(el('strong',file.name),label);
+      b.insertAdjacentHTML('beforeend','<svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>');
+      group.append(b);
+    }
+    return group;
+  }
   function diary(r){
     const spread=el('div',null,'diary');
-    const photos=[],links=[];
+    const photos=[],links=[],pdfs=[];
     if(r.imageLink)photos.push({display:r.lead,url:r.imageLink});
     for(const f of r.files||[]){
+      if(f.url&&/\.pdf$/i.test(f.name)){pdfs.push(f);continue;}
       if(f.url)(f.display||/\.(png|jpe?g|gif|webp)$/i.test(f.name)?photos:links).push(f);
     }
     if(r.url)links.push({name:'관련 링크 ↗',url:r.url});
@@ -282,8 +321,11 @@ function start(){
       }
       select(0);spread.append(page);
     }
+    const pdfOnly=pdfs.length&&!photos.length&&!links.length&&!r.body?.trim();
+    if(pdfs.length&&!pdfOnly)panel.append(pdfButtons(r,pdfs));
     if(r.body?.trim()||links.length||!photos.length){
       const note=el('div',null,'journal');
+      if(pdfOnly)note.append(pdfButtons(r,pdfs));
       if(r.body?.trim())note.append(el('p',r.body));
       for(const f of links){
         const a=el('a',f.name);a.href=f.url;a.target='_blank';a.rel='noopener noreferrer';note.append(a);

@@ -213,3 +213,12 @@
 .board-page #apply #taste-view .share-post{display:grid;place-items:center;flex:none;width:44px;height:44px;margin:0;padding:0;color:#275942;border:0}
 .board-page #apply #taste-view .share-post:hover{background:#e8ebe3}
 .share-notice:not(:empty){padding:10px 16px;background:#234e3f;color:white;font-size:14px;border-radius:8px;margin-bottom:10px}
+
+.pdf-buttons{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:12px}
+.journal .pdf-buttons{margin:0 0 14px}
+.board-page #apply #taste-view .pdf-download{display:flex;align-items:center;gap:9px;min-width:0;max-width:100%;padding:9px 13px;margin:0;background:#fffefa;color:#25583f;border:1px solid #d2dcd2;border-radius:10px;font:14px/1.5 system-ui,sans-serif;box-shadow:0 2px 5px #2839290a}
+.pdf-download strong{color:#27372e;overflow-wrap:anywhere;text-align:left}
+.pdf-download svg,.pdf-download span{flex:none}
+.board-page #apply #taste-view .pdf-download:hover{border-color:#578168;background:#f4f8f2}
+.pdf-download:disabled{cursor:progress}
+@media(max-width:540px){.board-page #apply #taste-view .pdf-download{font-size:13px;gap:6px;padding:8px}.pdf-download svg:last-child{display:none}}
