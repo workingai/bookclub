@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&amp;display=swap">
 <script defer src="/access.js?v=5"></script>
 <script defer src="/photos.js?v=3"></script>
-<script defer src="/navigation.js?v=49"></script>
+<script defer src="/navigation.js?v=50"></script>
 <style>
 body{margin:0;background:#f6f4ed;color:#292b28}
 main{width:min(1000px,90%);margin:auto;padding:120px 0 80px}
@@ -42,7 +42,13 @@ time{font-size:13px;color:#726f65;white-space:nowrap;font-variant-numeric:tabula
  .list-author{max-width:24vw}
 }
 @media(max-width:650px){main{padding-top:96px}.theme{display:block}#meeting-image{width:90px;float:right;margin:0 4px 12px 16px}.theme p{font-size:15px}#list{margin-top:36px}select,.write{padding:0 9px;font-size:13px}li a{padding:16px 2px}header{gap:6px}}
-</style></head>
+#pager:not([hidden]){display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:28px}
+#pager button{font:inherit;font-size:14px;cursor:pointer;color:#284c3e;border:1px solid #d7d4c9;border-radius:8px;min-width:36px;height:38px;padding:0 10px;background:#fffdf8}
+#pager button:disabled{cursor:default;color:#938f86}
+#pager button[aria-current],#pager button:enabled:hover{background:#285d4b;border-color:#285d4b;color:white}
+@media(max-width:420px){#pager button{padding:0 6px;min-width:30px}#pager:not([hidden]){gap:4px}}
+#board-status[hidden]{display:none}
+</style><style>body.board-page{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}body.board-page>main{box-sizing:border-box}</style></head>
 <body class="board-page">
 <readers-nav></readers-nav>
 <main id="topic-board" hidden>
@@ -55,6 +61,7 @@ time{font-size:13px;color:#726f65;white-space:nowrap;font-variant-numeric:tabula
 <section id="list"><header><h2>Topic</h2>
 <select id="topic-filter" aria-label="등록 월 선택"><option value="">전체</option></select>
 <a class="write" href="/topic-write.html">글쓰기</a></header>
-<ul id="titles"></ul></section>
+<ul id="titles"></ul><nav id="pager" hidden aria-label="토픽 페이지"></nav></section>
 </main><p id="board-status" style="padding:110px 5% 0;text-align:center" role="status">토픽을 불러오는 중…</p>
+<club-footer></club-footer>
 </body></html>

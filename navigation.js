@@ -616,6 +616,26 @@ class ReadersNav extends HTMLElement {
 }
 
 customElements.define('readers-nav', ReadersNav);
+customElements.define('club-footer',class extends HTMLElement{
+  connectedCallback(){
+    if(this.shadowRoot)return;
+    this.attachShadow({mode:'open'}).innerHTML=`
+      <style>
+        :host{display:block;width:100%;margin-top:auto}
+        footer{text-align:center;background:#f9f7f1;color:#666257;padding:40px 16px 42px;border-top:1px solid #e2ded4;font:13px/1.7 system-ui,sans-serif;word-break:keep-all}
+        strong{display:block;color:#284c3e;font:700 21px Georgia,serif;margin-bottom:8px}
+        small{display:block;margin-top:8px;font-size:12px}
+      </style>
+      <footer><strong>Book Club</strong>매달 한 권, 함께 읽고 이야기 나누는 모임
+      <small>© 2026 Book Club. All rights reserved.</small></footer>`;
+  }
+});
+function boardURL(month,page){
+  const q=new URLSearchParams();
+  if(month&&/^\d{4}-\d{2}$/.test(month))q.set('month',month);
+  if(Number.isSafeInteger(page)&&page>1)q.set('page',String(page));
+  return '/topic-list.html'+(q.size?'?'+q:'')+'#list';
+}
 
 
 class ReadersArchive extends HTMLElement {
@@ -1640,7 +1660,7 @@ class ReadersTopics extends HTMLElement {
       const deleteBtn = root.querySelector("#detail-delete-btn");
 
       const from=new URLSearchParams(location.search).get("from");
-      const listURL="/topic-list.html"+(from==="all"?"":"?month="+encodeURIComponent(selectedTopicMonth))+"#list";
+      const listURL=boardURL(from||selectedTopicMonth,Number(new URLSearchParams(location.search).get('page')));
       const handleBack = () => {
         location.assign(listURL);
       };
@@ -1944,10 +1964,35 @@ if(board){
       for(const m of months)filter.add(new Option(topicMonthLabel(m),m));
       const month=new URLSearchParams(location.search).get('month');
       if(months.has(month))filter.value=month;
+      const pager=document.getElementById('pager'),size=10;
+      let page=Number(new URLSearchParams(location.search).get('page'));
+      const changePage=n=>{
+        page=n;
+        draw();
+        history.replaceState(null,'',boardURL(filter.value,page));
+        document.getElementById('list').scrollIntoView();
+      };
       const draw=()=>{
+        const filtered=rows.filter(r=>!filter.value||topicMonthKey(r.Date)===filter.value);
+        const pages=Math.ceil(filtered.length/size);
+        page=Number.isSafeInteger(page)&&page>0?Math.min(page,pages||1):1;
+        pager.replaceChildren();pager.hidden=pages<2;
+        if(pages>1){
+          const add=(label,n,current=false)=>{
+            const button=document.createElement('button');
+            button.type='button';button.textContent=label;
+            button.disabled=n<1||n>pages||current;
+            if(current)button.setAttribute('aria-current','page');
+            button.onclick=()=>changePage(n);
+            pager.append(button);
+          };
+          add('이전',page-1);
+          const start=Math.max(1,Math.min(page-2,pages-4));
+          for(let i=start;i<=Math.min(pages,start+4);i++)add(String(i),i,page===i);
+          add('다음',page+1);
+        }
         list.replaceChildren();
-        for(const r of rows){
-          if(filter.value&&topicMonthKey(r.Date)!==filter.value)continue;
+        for(const r of filtered.slice((page-1)*size,page*size)){
           const li=document.createElement('li'),a=document.createElement('a');
           const book=document.createElement('span'),title=document.createElement('span');
           const author=document.createElement('span'),date=document.createElement('time');
@@ -1964,15 +2009,12 @@ if(board){
               title.append(badge);
             }
           });
-          a.href='/topic.html?id='+encodeURIComponent(r['Topic ID'])+'&from='+(filter.value||'all');
+          a.href='/topic.html?id='+encodeURIComponent(r['Topic ID'])+'&from='+(filter.value||'all')+'&page='+page;
           li.append(a);list.append(li);
         }
         if(!list.children.length)list.textContent='아직 등록된 토픽이 없습니다.';
       };
-      filter.onchange=()=>{
-        history.replaceState(null,'','/topic-list.html'+(filter.value?'?month='+filter.value:'')+'#list');
-        draw();
-      };
+      filter.onchange=()=>changePage(1);
       draw();
       if(location.hash==='#list')document.getElementById('list').scrollIntoView();
     }catch{list.textContent='목록을 불러오지 못했습니다. 새로고침해 주세요.';}
