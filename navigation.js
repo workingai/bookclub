@@ -1019,11 +1019,11 @@ class ReadersArchive extends HTMLElement {
           opacity: 0;
           transform: translateY(15px);
           transition: opacity 0.5s ease, transform 0.5s ease;
-          width: 260px;
+          width: min(260px, calc((100% - 96px) / 5)); min-width: 0;
         }
         .book-cover-wrap {
-          width: 260px;
-          height: 380px;
+          width: 100%;
+          aspect-ratio: 13 / 19;
           border-radius: 8px;
           overflow: hidden;
           margin-bottom: 12px;
@@ -1039,7 +1039,7 @@ class ReadersArchive extends HTMLElement {
           white-space: nowrap;
           font-family: 'Noto Sans KR', sans-serif;
           text-align: left;
-          width: 260px;
+          width: 100%;
         }
         .book-meta {
           font-size: 12px;
@@ -1048,9 +1048,10 @@ class ReadersArchive extends HTMLElement {
           justify-content: space-between;
           align-items: center;
           font-family: 'Noto Sans KR', sans-serif;
-          width: 260px;
+          width: 100%;
         }
         @media (max-width: 767px) {
+          .archive-item { width: min(260px, 100%); }
           .book-title {
             font-size: 13px;
           }
@@ -1060,7 +1061,7 @@ class ReadersArchive extends HTMLElement {
         }
       </style>
       <div id="archive-grid">
-        <div style="grid-column: span 4; text-align: center; color: oklch(0.5 0.02 60); font-size: 14px; padding: 40px 0;">도서 목록을 불러오는 중입니다...</div>
+        <div style="width: 100%; text-align: center; color: oklch(0.5 0.02 60); font-size: 14px; padding: 40px 0;">도서 목록을 불러오는 중입니다...</div>
       </div>
       <div style="text-align:center;margin-top:48px;">
         <button id="more-archive-btn" style="display:none;background:none;border:none;color:#2A6B52;font-size:15px;font-weight:700;cursor:pointer;padding:12px 28px;transition:all 0.2s ease;font-family:'Fredoka',sans-serif;letter-spacing:0.05em;border:2px solid #2A6B52;border-radius:30px;">more →</button>
@@ -1068,7 +1069,8 @@ class ReadersArchive extends HTMLElement {
     `;
 
     let archiveData = [];
-    let visibleCount = 4;
+    const pageSize = 5;
+    let visibleCount = pageSize;
 
     const grid = shadow.querySelector("#archive-grid");
     const btn = shadow.querySelector("#more-archive-btn");
@@ -1132,7 +1134,7 @@ class ReadersArchive extends HTMLElement {
 
     btn.addEventListener("click", () => {
       if (!window.readersAccess.require(() => btn.click())) return;
-      visibleCount += 8;
+      visibleCount += pageSize;
       renderArchive();
     });
 
@@ -1150,7 +1152,7 @@ class ReadersArchive extends HTMLElement {
         // If there is no cache loaded, show the error message to the user
         if (archiveData.length === 0) {
           grid.innerHTML = `
-            <div style="grid-column: span 4; text-align: center; color: #ff4d4f; font-size: 14px; padding: 40px 0; font-family:'Noto Sans KR',sans-serif;">
+            <div style="width: 100%; text-align: center; color: #ff4d4f; font-size: 14px; padding: 40px 0; font-family:'Noto Sans KR',sans-serif;">
               목록을 불러오지 못했습니다.<br>
               <span style="font-size:12px; color:oklch(0.5 0.02 60); display:inline-block; margin-top:8px;">상세 오류: ${err.message || err.toString()}</span>
             </div>
