@@ -1857,10 +1857,10 @@ customElements.define('readers-topics', ReadersTopics);
 // The hero and Next section always render from the same Notion record.
 function mountMeeting(){
   const el=id=>document.getElementById(id);
-  if(!board&&(!el('hero-meeting-time')||!el('hero-meeting-time').hasAttribute('data-dc-tpl'))){
+  if(!board&&(!el('notice-date')||!el('notice-date').hasAttribute('data-dc-tpl'))){
     if(!document.querySelector('x-dc'))return;
     const observer=new MutationObserver(()=>{
-      if(el('hero-meeting-time')?.hasAttribute('data-dc-tpl')){observer.disconnect();mountMeeting();}
+      if(el('notice-date')?.hasAttribute('data-dc-tpl')){observer.disconnect();mountMeeting();}
     });
     observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-dc-tpl']});
     return;
@@ -1877,9 +1877,6 @@ function mountMeeting(){
     const date=d?(d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일 ('+'일월화수목금토'[d.getUTCDay()]+')':fallback;
     const start=m?time(m.start):'',end=m?time(m.end):'';
     const range=start+'~'+(start.slice(0,3)===end.slice(0,3)?end.slice(3):end);
-    put('hero-meeting-time',m?date+' '+range:fallback);
-    put('hero-meeting-subject',m?.subject||'—');
-    put('hero-meeting-place',m?.place||'—');
     put('notice-date',date);put('notice-time',m?range:'—');put('notice-place',m?.place||'—');
     if(!board){
     const map=el('notice-map-icon');map.replaceChildren();
