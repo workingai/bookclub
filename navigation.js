@@ -103,8 +103,6 @@ async function registerTopic(payload, onStatus = () => {}) {
   throw new Error('등록 결과를 확인하지 못했습니다. 저장되었을 수 있으니 창을 닫고 목록을 새로고침해 확인해 주세요. 중복 등록을 피하려면 바로 다시 등록하지 마세요. 입력 내용은 유지됩니다.');
 }
 
-const pendingTopicEdits = new Map();
-const failedTopicDrafts = new Map();
 // Use a native listener: the page renderer does not support string onClick props on buttons.
 document.addEventListener('click', event => {
   const button = event.target.closest?.('[data-topic-pdf-view]');
@@ -113,17 +111,7 @@ document.addEventListener('click', event => {
   window.dispatchEvent(new CustomEvent('readers-open-topic-pdf'));
 });
 
-const topicSaveMessages = new Map();
-const topicEditKey = item => item['Topic ID'] || JSON.stringify([item.ID,item.Date,item.Book,item.Subject,item.Topic]);
-function emitTopicEdit(oldTopic, updatedTopic) {
-  window.dispatchEvent(new CustomEvent('readers-topic-updated', {detail:{oldTopic,updatedTopic}}));
-}
-async function saveTopicEdit(original, updated, payload) {
-  const key = topicEditKey(original);
-  if (pendingTopicEdits.has(key)) return;
-  pendingTopicEdits.set(key, updated);
-  topicSaveMessages.set(key, '변경 내용을 저장하고 있습니다.');
-  emitTopicEdit(original, updated);
+async function saveTopicEdit(updated, payload) {
   let failure;
   try {
     const result = await topicRequestJSON('/api/topic-write', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)},85000);
@@ -137,17 +125,100 @@ async function saveTopicEdit(original, updated, payload) {
       if (Array.isArray(rows) && rows.some(row => row['Topic ID'] === updated['Topic ID'] && updated['Topic ID'] && ['Book','Subject','Topic','URL','Review'].every(field => String(row[field] || '') === String(updated[field] || '')))) failure = null;
     } catch (_) { /* Keep the draft when the save cannot be confirmed. */ }
   }
-  pendingTopicEdits.delete(key);
-  if (failure) {
-    failedTopicDrafts.set(key, updated);
-    topicSaveMessages.set(key, '저장을 확인하지 못했습니다. 수정 버튼을 누르면 입력한 내용을 다시 볼 수 있습니다. '+failure.message);
-    emitTopicEdit(updated, original);
-  } else {
-    failedTopicDrafts.delete(key);
-    topicSaveMessages.set(key, '저장되었습니다.');
-    emitTopicEdit(updated, updated);
-  }
+  if(failure)throw failure;
 }
+
+async function setupTopicEditor(form) {
+  const access=window.readersAccess;
+  const status=document.querySelector('#editor-status');
+  const login=document.querySelector('#editor-login');
+  const editId=new URLSearchParams(location.search).get('edit');
+  const fields=form.elements;
+  const submit=form.querySelector('button[type=submit]');
+  const message=form.querySelector('[role=status]');
+  const links=form.querySelector('details');
+  const clear=()=>{
+    form.reset();
+    form.hidden=true;
+    form.querySelector('.byline').textContent='';
+    status.textContent='로그인 후 작성할 수 있습니다.';
+    login.hidden=false;
+  };
+  window.addEventListener('readers-logout',clear);
+  login.onclick=()=>access.require();
+  await access.ready;
+  window.addEventListener('readers-login',()=>location.reload());
+  const user=access.user;
+  if(!user){clear();return;}
+  let original;
+  const label=editId?'수정 완료':'토픽 등록하기';
+  if(editId){
+    document.querySelector('#taste-view h1').textContent='토픽 수정하기';
+    document.title='토픽 수정하기 · Book Club';
+    try{
+      const rows=await topicRequestJSON(NAV_API_URL+'?action=getTopics&_='+Date.now(),{},25000);
+      if(access.user!==user)return;
+      original=rows.find(row=>row['Topic ID']===editId);
+      if(!original){status.textContent='글을 찾을 수 없습니다.';return;}
+      if(original.ID.toLowerCase()!==user.toLowerCase()&&!['admin','관리자'].includes(user)){
+        status.textContent='작성자만 수정할 수 있습니다.';return;
+      }
+      for(const [name,key] of Object.entries({book:'Book',title:'Subject',url:'URL',review:'Review',topic:'Topic'})){
+        fields.namedItem(name).value=original[key]??'';
+      }
+      links.open=Boolean(original.URL);
+      document.querySelector('.back').href='/?topic='+encodeURIComponent(editId);
+    }catch{status.textContent='글을 불러오지 못했습니다. 새로고침해 주세요.';return;}
+  }
+  status.hidden=true;
+  submit.textContent=label;
+  form.querySelector('.byline').textContent=(original?.ID||user)+'  ·  '+(original?.Date||new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'}));
+  form.hidden=false;
+  links.addEventListener('invalid',()=>{links.open=true;},true);
+  function fit(){
+    if(form.hidden)return;
+    for(const area of form.querySelectorAll('textarea')){
+      const line=parseFloat(getComputedStyle(area).lineHeight);
+      area.style.height='auto';
+      area.style.height=Math.ceil(area.scrollHeight/line)*line+'px';
+    }
+  }
+  form.addEventListener('input',fit);
+  window.addEventListener('resize',fit);
+  document.fonts.ready.then(fit);
+  fit();
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if(submit.disabled||access.user!==user)return;
+    const value=name=>fields.namedItem(name).value.trim();
+    const post={id:user,book:value('book'),subject:value('title'),review:value('review'),topic:value('topic'),url:value('url')};
+    if(!post.book||!post.subject||!post.topic){message.textContent='글 제목, 책·작품명, 함께 나눌 이야기를 작성해 주세요.';return;}
+    if(post.url&&!topicLinkURL(post.url)){message.textContent='http 또는 https 링크를 입력해 주세요.';links.open=true;return;}
+    message.textContent='';
+    submit.disabled=true;
+    submit.textContent='저장 중…';
+    const inputs=form.querySelectorAll('input,textarea');
+    inputs.forEach(input=>input.readOnly=true);
+    try{
+      let id=editId;
+      if(original){
+        const updated={...original,Book:post.book,Subject:post.subject,Review:post.review,Topic:post.topic,URL:post.url};
+        await saveTopicEdit(updated,{...post,action:'updateTopic',topicId:id,author:original.ID,date:original.Date,
+          oldBook:original.Book??'',oldSubject:original.Subject??'',oldTopic:original.Topic??'',oldURL:original.URL??'',oldReview:original.Review??''});
+      }else{
+        const saved=await registerTopic(post,text=>{submit.textContent=text;});
+        id=saved['Topic ID'];
+      }
+      if(access.user===user)location.replace(id?'/?topic='+encodeURIComponent(id):'/#discussion');
+    }catch(err){
+      message.textContent=err.message;
+      submit.disabled=false;submit.textContent=label;
+      inputs.forEach(input=>input.readOnly=false);
+    }
+  };
+}
+const editor=document.getElementById('topic-editor');
+if(editor)setupTopicEditor(editor);
 
 class ReadersNav extends HTMLElement {
   connectedCallback() {
@@ -171,7 +242,7 @@ class ReadersNav extends HTMLElement {
           <div class="nav-links">
             <a href="${prefix}#notice" style="color:#2A6B52;text-decoration:none;">공지</a>
             <a href="${prefix}#book" style="color:#2A6B52;text-decoration:none;">이번달 책</a>
-            <a href="${prefix}#discussion" style="color:#2A6B52;text-decoration:none;">Topic 등록</a>
+            <a href="/topic-write.html" style="color:#2A6B52;text-decoration:none;">Topic 등록</a>
             <a href="${prefix}#archive" style="color:#2A6B52;text-decoration:none;">지난 모임</a>
             <a href="/discover.html" style="color:#2A6B52;text-decoration:none;">취향의 발견</a>
             
@@ -191,7 +262,7 @@ class ReadersNav extends HTMLElement {
         <div id="mobile-menu" class="mobile-menu">
           <a href="${prefix}#notice">공지</a>
           <a href="${prefix}#book">이번달 책</a>
-          <a href="${prefix}#discussion">Topic 등록</a>
+          <a href="/topic-write.html">Topic 등록</a>
           <a href="${prefix}#archive">지난 모임</a>
           <a href="/discover.html">취향의 발견</a>
           <div id="auth-container-mobile" style="display:flex;align-items:center;gap:12px;margin-top:8px;">
@@ -224,45 +295,6 @@ class ReadersNav extends HTMLElement {
           <div id="modal-error-msg" style="color:#d93025; font-size:12px; margin-bottom:16px; display:none; line-height:1.4;"></div>
           
           <button id="modal-submit-btn" style="width:100%; background:#2A6B52; color:white; border:none; padding:12px; border-radius:6px; font-weight:600; font-size:14px; cursor:pointer; transition:background 0.2s ease;">확인</button>
-        </div>
-      </div>
-
-      <!-- Topic Registration Modal Overlay -->
-      <div id="topic-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center; backdrop-filter:blur(4px); padding:20px; box-sizing:border-box;">
-        <div style="background:white; padding:36px 36px 32px; border-radius:14px; width:620px; max-width:100%; max-height:92vh; overflow-y:auto; box-shadow:0 24px 48px rgba(0,0,0,0.25); box-sizing:border-box; font-family:'Noto Sans KR',sans-serif; position:relative; color: #333;">
-          <button id="topic-modal-close-btn" style="position:absolute; top:20px; right:20px; background:none; border:none; font-size:24px; cursor:pointer; color:#999; line-height:1;">&times;</button>
-          
-          <h3 style="margin:0 0 6px; font-size:20px; font-weight:700; color:#2A6B52;">Topic 등록하기</h3>
-          <div id="topic-user-display" style="font-size:13.5px; color:#666; margin-bottom:22px; font-weight:500;">등록자: 님</div>
-          
-          <div style="margin-bottom:18px;">
-            <label style="display:block; font-size:13.5px; color:#374151; margin-bottom:7px; font-weight:600;">어떤 작품, 이슈에 대한 토픽인가요?</label>
-            <input type="text" id="topic-book-input" placeholder="작품명 또는 이슈를 입력해 주세요 (예: 히가시노 게이고 소설, 독서 모임 주제 등)" style="width:100%; padding:11px 14px; border:1px solid #D1D5DB; border-radius:8px; box-sizing:border-box; font-size:14.5px; outline:none; font-family:inherit;">
-          </div>
-
-          <div style="margin-bottom:18px;">
-            <label for="topic-url-input" style="display:block;font-size:13.5px;color:#374151;margin-bottom:7px;font-weight:600;">URL (선택)</label>
-            <input type="url" id="topic-url-input" placeholder="https:// — 작품이나 아티클 링크" style="width:100%;padding:11px 14px;border:1px solid #D1D5DB;border-radius:8px;box-sizing:border-box;font-size:14.5px;font-family:inherit;">
-          </div>
-          <div style="margin-bottom:18px;">
-            <label style="display:block; font-size:13.5px; color:#374151; margin-bottom:7px; font-weight:600;">제목</label>
-            <input type="text" id="topic-subject-input" placeholder="토픽의 핵심 제목을 입력해 주세요" style="width:100%; padding:11px 14px; border:1px solid #D1D5DB; border-radius:8px; box-sizing:border-box; font-size:14.5px; outline:none; font-family:inherit;">
-          </div>
-          
-          <div style="margin-bottom:18px;">
-            <label for="topic-review-input" style="display:block;font-size:13.5px;color:#374151;margin-bottom:7px;font-weight:600;">어떤 부분이 인상 깊었는지 공유해 주세요.</label>
-            <textarea id="topic-review-input" placeholder="인상 깊었던 장면이나 문장, 작품에 대한 소감을 적어 주세요.&#10;아직 책을 읽지 않은 분에게 추천하는 이유도 알려 주시면 좋습니다~" style="width:100%;height:150px;min-height:100px;padding:14px 16px;border:1px solid #D1D5DB;border-radius:8px;box-sizing:border-box;font-size:14.5px;font-family:inherit;resize:vertical;line-height:1.65;"></textarea>
-          </div>
-          <div style="margin-bottom:24px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:7px;">
-              <label style="display:block; font-size:13.5px; color:#374151; font-weight:600;">함께 이야기하고 싶은 Topic을 입력해 주세요.</label>
-            </div>
-            <textarea id="topic-content-input" placeholder="함께 이야기 나누고 싶은 질문이나 토픽 내용을 자세히 입력해 주세요." style="width:100%; height:74px; min-height:60px; padding:14px 16px; border:1px solid #D1D5DB; border-radius:8px; box-sizing:border-box; font-size:14.5px; outline:none; font-family:inherit; resize: vertical; line-height:1.65;"></textarea>
-          </div>
-          
-          <div id="topic-modal-error-msg" style="color:#d93025; font-size:12.5px; margin-bottom:16px; display:none; line-height:1.4;"></div>
-          
-          <button id="topic-modal-submit-btn" style="width:100%; background:#2A6B52; color:white; border:none; padding:14px; border-radius:8px; font-weight:700; font-size:15px; cursor:pointer; transition:background 0.2s ease;">등록하기</button>
         </div>
       </div>
 
@@ -466,18 +498,6 @@ class ReadersNav extends HTMLElement {
     const codeInput = shadow.getElementById("signup-code-input");
     const errorMsg = shadow.getElementById("modal-error-msg");
 
-    // Topic Modal elements
-    const topicModal = shadow.getElementById("topic-modal");
-    const topicCloseBtn = shadow.getElementById("topic-modal-close-btn");
-    const topicSubmitBtn = shadow.getElementById("topic-modal-submit-btn");
-    const topicUserDisplay = shadow.getElementById("topic-user-display");
-    const bookInput = shadow.getElementById("topic-book-input");
-    const subjectInput = shadow.getElementById("topic-subject-input");
-    const contentInput = shadow.getElementById("topic-content-input");
-    const topicUrlInput = shadow.getElementById("topic-url-input");
-    const reviewInput = shadow.getElementById("topic-review-input");
-    const topicErrorMsg = shadow.getElementById("topic-modal-error-msg");
-
     const authContainerMobile = shadow.getElementById("auth-container-mobile");
 
     // Check login state
@@ -549,10 +569,6 @@ class ReadersNav extends HTMLElement {
     closeBtn.addEventListener("click", () => {
       loginModal.style.display = "none";
     });
-    topicCloseBtn.addEventListener("click", () => {
-      topicModal.style.display = "none";
-    });
-
     // Toggle Sign-up Code field
     signupCheck.addEventListener("change", () => {
       if (signupCheck.checked) {
@@ -595,161 +611,6 @@ class ReadersNav extends HTMLElement {
       }
     });
 
-    // Handle "책추천" transition button if exists
-    const topicToBookBtn = shadow.getElementById("topic-to-book-btn");
-    if (topicToBookBtn) {
-      topicToBookBtn.addEventListener("click", (e) => {
-        e.preventDefault();
-        topicModal.style.display = "none";
-        window.dispatchEvent(new CustomEvent("open-book-modal"));
-      });
-    }
-
-    let editingTopicData = null;
-
-    // openTopicModal implementation (supports both new creation and edit modes)
-    const openTopicModal = (username, editItem = null) => {
-      if (editItem && pendingTopicEdits.has(topicEditKey(editItem))) return;
-      editingTopicData = editItem;
-      topicUrlInput.value = editItem?.URL ?? "";
-      reviewInput.value = editItem?.Review ?? "";
-      const modalTitle = shadow.querySelector("#topic-modal h3");
-      if (editItem) {
-        if (modalTitle) modalTitle.textContent = "Topic 수정하기";
-        topicSubmitBtn.textContent = "수정하기";
-        topicUserDisplay.textContent = `등록자: ${editItem.ID || editItem.id || editItem.Writer || editItem.writer || username} 님`;
-        bookInput.value = editItem.Book || editItem.book || "";
-        subjectInput.value = editItem.Subject || editItem.subject || editItem.Title || editItem.title || "";
-        contentInput.value = editItem.Topic || editItem.topic || editItem.Content || editItem.content || "";
-      } else {
-        if (modalTitle) modalTitle.textContent = "Topic 등록하기";
-        topicSubmitBtn.textContent = "등록하기";
-        topicUserDisplay.textContent = `등록자: ${username} 님`;
-        bookInput.value = "";
-        subjectInput.value = "";
-        contentInput.value = "";
-      }
-      const retryDraft = editItem && failedTopicDrafts.get(topicEditKey(editItem));
-      if (retryDraft) {
-        bookInput.value = retryDraft.Book; subjectInput.value = retryDraft.Subject;
-        contentInput.value = retryDraft.Topic; topicUrlInput.value = retryDraft.URL;
-        reviewInput.value = retryDraft.Review;
-      }
-      topicErrorMsg.style.display = "none";
-      topicModal.style.display = "flex";
-    };
-
-    // Listen to global open-topic-modal trigger event
-    window.addEventListener("open-topic-modal", () => {
-      const savedUser = localStorage.getItem("readers_user_id");
-      if (!savedUser) {
-        alert("Topic을 등록하려면 먼저 로그인이 필요합니다.");
-        // Auto open login modal
-        errorMsg.style.display = "none";
-        idInput.value = "";
-        signupCheck.checked = false;
-        codeField.style.display = "none";
-        codeInput.value = "";
-        loginModal.style.display = "flex";
-      } else {
-        openTopicModal(savedUser, null);
-      }
-    });
-
-    // Listen to global open-edit-topic-modal trigger event
-    window.addEventListener("open-edit-topic-modal", (e) => {
-      const savedUser = localStorage.getItem("readers_user_id");
-      const editItem = e.detail;
-      if (!savedUser) {
-        alert("Topic을 수정하려면 먼저 로그인이 필요합니다.");
-        return;
-      }
-      openTopicModal(savedUser, editItem);
-    });
-
-    // Submit Topic Registration or Edit
-    topicSubmitBtn.addEventListener("click", async () => {
-      if (topicSubmitBtn.disabled) return;
-      const savedUser = localStorage.getItem("readers_user_id");
-      if (!savedUser) {
-        topicErrorMsg.textContent = "로그인 정보가 유실되었습니다. 다시 로그인해 주세요.";
-        topicErrorMsg.style.display = "block";
-        return;
-      }
-
-      const bookVal = bookInput.value.trim();
-      const subjectVal = subjectInput.value.trim();
-      const topicVal = contentInput.value.trim();
-      const urlVal = topicUrlInput.value.trim();
-      const reviewVal = reviewInput.value.trim();
-      topicErrorMsg.style.display = "none";
-
-      if (urlVal && !topicLinkURL(urlVal)) {
-        topicErrorMsg.textContent = "URL은 http:// 또는 https://로 시작하는 올바른 주소를 입력해 주세요.";
-        topicErrorMsg.style.display = "block";
-        return;
-      }
-      if (!bookVal) {
-        topicErrorMsg.textContent = "작품명 또는 이슈를 입력해 주세요.";
-        topicErrorMsg.style.display = "block";
-        return;
-      }
-      if (!subjectVal) {
-        topicErrorMsg.textContent = "제목을 입력해 주세요.";
-        topicErrorMsg.style.display = "block";
-        return;
-      }
-      if (!topicVal) {
-        topicErrorMsg.textContent = "Topic 내용을 입력해 주세요.";
-        topicErrorMsg.style.display = "block";
-        return;
-      }
-
-      const isEditMode = Boolean(editingTopicData);
-      topicSubmitBtn.disabled = true;
-      topicSubmitBtn.textContent = isEditMode ? "수정 중..." : "등록 중...";
-
-      try {
-        if (isEditMode) {
-          const updatedTopic = {
-            ...editingTopicData,
-            Book: bookVal,
-            Subject: subjectVal,
-            Topic: topicVal,
-            URL: urlVal,
-            Review: reviewVal,
-            ID: editingTopicData.ID || editingTopicData.id || editingTopicData.Writer || editingTopicData.writer || savedUser,
-            Date: editingTopicData.Date || editingTopicData.date || new Date().toISOString().slice(0, 10).replace(/-/g, "")
-          };
-
-          const original = editingTopicData;
-          const payload = {
-            action: 'updateTopic', topicId: original['Topic ID'], id: savedUser,
-            author: updatedTopic.ID, oldBook: original.Book ?? original.book ?? '',
-            oldSubject: original.Subject ?? original.subject ?? '',
-            oldTopic: original.Topic ?? original.topic ?? '', oldURL: original.URL ?? '',
-            oldReview: original.Review ?? '', date: original.Date ?? original.date ?? '',
-            book: bookVal, subject: subjectVal, topic: topicVal, url: urlVal, review: reviewVal
-          };
-          topicModal.style.display = 'none';
-          editingTopicData = null;
-          void saveTopicEdit(original, updatedTopic, payload);
-        } else {
-          const registeredTopic = await registerTopic({
-            id: savedUser, book: bookVal, subject: subjectVal, topic: topicVal, url: urlVal, review: reviewVal
-          }, status => { topicSubmitBtn.textContent = status; });
-          topicModal.style.display = "none";
-          window.dispatchEvent(new CustomEvent("readers-topic-added", { detail: registeredTopic }));
-          alert("토픽이 등록되었습니다.");
-        }
-      } catch (err) {
-        topicErrorMsg.textContent = err.message || err.toString();
-        topicErrorMsg.style.display = "block";
-      } finally {
-        topicSubmitBtn.disabled = false;
-        topicSubmitBtn.textContent = isEditMode ? "수정하기" : "등록하기";
-      }
-    });
     // Admin Modal elements
     const adminModal = shadow.getElementById("admin-modal");
     const adminCloseBtn = shadow.getElementById("admin-modal-close-btn");
@@ -1768,7 +1629,7 @@ class ReadersTopics extends HTMLElement {
 
           <div class="detail-footer">
             <div class="detail-action-buttons">
-              ${isAuthor && !pendingTopicEdits.has(topicEditKey(item)) ? `
+              ${isAuthor ? `
                 <button type="button" class="action-btn edit-btn" id="detail-edit-btn">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
@@ -1817,14 +1678,6 @@ class ReadersTopics extends HTMLElement {
       detailBody.textContent = String(topicText).trim() ? topicText : "본문이 비어 있습니다.";
       detailBody.classList.toggle("is-empty", !String(topicText).trim());
 
-      const saveMessage = topicSaveMessages.get(topicEditKey(item));
-      if (saveMessage) {
-        const notice = document.createElement('p');
-        notice.setAttribute('role','status');
-        notice.style.cssText = 'font-size:13px;color:#2A6B52;line-height:1.6';
-        notice.textContent = saveMessage;
-        root.querySelector('.detail-title').after(notice);
-      }
       mountTopicComments(root.querySelector(".detail-content-box"), item);
       const backBtnTop = root.querySelector("#detail-back-btn-top");
       const backBtnBottom = root.querySelector("#detail-back-btn-bottom");
@@ -1840,7 +1693,7 @@ class ReadersTopics extends HTMLElement {
 
       if (editBtn) {
         editBtn.addEventListener("click", () => {
-          window.dispatchEvent(new CustomEvent("open-edit-topic-modal", { detail: item }));
+          location.assign('/topic-write.html?edit='+encodeURIComponent(item['Topic ID']));
         });
       }
 
@@ -1889,7 +1742,7 @@ class ReadersTopics extends HTMLElement {
       const version = ++topicLoadVersion;
       topicRequestJSON(NAV_API_URL + "?action=getTopics&_=" + Date.now())
         .then(data => {
-          if (version !== topicLoadVersion || pendingTopicEdits.size) return;
+          if (version !== topicLoadVersion) return;
           if (!Array.isArray(data)) throw new Error(data?.error || "토픽 조회 응답 형식이 올바르지 않습니다.");
           // Reversing the array places the latest registered topics at the top
           data.reverse();
