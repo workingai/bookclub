@@ -17,7 +17,17 @@ test('read before enrollment, verify for writes and update optional phone',async
  assert.equal((await send({write:true})).write,false);
  assert.equal((await send({},write)).status,403);
  const setup={action:'verify',code,pin,confirm:pin};
+ p.권한.select.name='관리자';
+ assert.equal((await send({...setup,admin:false,code:undefined})).status,403);
  assert.equal((await send({...setup,code:'invalid'})).status,403);
+ assert.equal((await send(setup)).write,true);
+ p['PIN 등록'].checkbox=false;
+ assert.equal((await send({})).setup,false);
+ p.권한.select.name='일반회원';
+ assert.equal((await send({})).setup,true);
+ p.인증값.rich_text=[];
+ delete setup.code;
+ assert.equal((await send({...setup,confirm:'000000'})).status,400);
  assert.equal((await send(setup)).write,true);
  assert.equal(p.등록키.rich_text.length,0);
  assert.equal(p.전화번호,undefined);

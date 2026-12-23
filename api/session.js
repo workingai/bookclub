@@ -30,16 +30,21 @@ module.exports=async(req,res)=>{
       return fail(401,'활동 중인 회원의 닉네임을 확인해 주세요.');
     }
     const user=p.닉네임.title.map(x=>x.plain_text).join('');
-    const admin=p.권한.select?.name==='관리자',stored=rich(p.인증값);
+    const role=p.권한.select?.name;
+    if(!['관리자','일반회원'].includes(role))return fail(403,'회원 권한을 확인해 주세요.');
+    const admin=role==='관리자';
+    // Only members can be reset by unchecking PIN registration in Notion.
+    const reset=!admin&&p['PIN 등록']?.checkbox===false&&!!rich(p.인증값);
+    const stored=reset?'':rich(p.인증값);
     const result={success:true,user,admin,setup:!stored,write:!!(get&&current.write&&stored&&current.admin===admin)};
     if(verify){
       const pin=String(data.pin||'');
       if(!/^\d{6}$/.test(pin))return fail(400,'PIN은 숫자 6자리로 입력해 주세요.');
-      if(Date.parse(p.잠금.date?.start)>Date.now())return fail(429,'잠시 후 다시 시도해 주세요. 잠금은 15분 후 해제됩니다.');
+      if(!reset&&Date.parse(p.잠금.date?.start)>Date.now())return fail(429,'잠시 후 다시 시도해 주세요. 잠금은 15분 후 해제됩니다.');
       const patch=properties=>notion('pages/'+page.id,{properties},'PATCH');
       const [salt,digest]=stored.split('.');
       const code=crypto.createHash('sha256').update(String(data.code||'').trim().toLowerCase()).digest('hex');
-      if(stored?!equal(await hash(pin,salt,page.id),digest):!equal(code,rich(p.등록키))){
+      if(stored?!equal(await hash(pin,salt,page.id),digest):admin&&!equal(code,rich(p.등록키))){
         const n=(p.실패.number||0)+1;
         await patch({실패:{number:n>=5?0:n},잠금:{date:n>=5?{start:new Date(Date.now()+900000).toISOString()}:null}});
         return fail(403,n>=5?'5회 오류로 15분간 잠겼습니다.':stored?'PIN을 확인해 주세요.':'개인 등록 코드를 확인해 주세요.');

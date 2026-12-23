@@ -21,8 +21,8 @@
     const setup=state.setup;
     dialog.innerHTML=`<style>.member-check input:not([type=checkbox]){display:block;width:100%;box-sizing:border-box;padding:10px;margin:4px 0 12px;background:white;border:1px solid #c6d2cc;border-radius:7px;font-size:16px}.member-check button{border:none;border-radius:7px;padding:10px 16px;font:inherit;cursor:pointer}</style>
     <form class="member-check"><h2 style="margin:0;font: bold 23px serif">${setup?'첫 글쓰기 준비':profile?'회원 정보 수정':'글쓰기 PIN 확인'}</h2>
-    <p><strong></strong> 님, ${setup?'관리자에게 받은 개인 등록 코드로 한 번만 PIN을 설정해 주세요.':profile?'등록된 PIN을 입력해 전화번호를 변경하세요.':'등록한 PIN을 입력해 주세요.'}</p>
-    ${setup?'<label>개인 등록 코드<input name="code" autocomplete="one-time-code" required></label>':''}
+    <p><strong></strong> 님, ${setup?(state.admin?'관리자 등록 코드와 새 PIN을 입력해 주세요.':'글을 쓸 때 사용할 숫자 6자리 PIN을 정해 주세요.'):profile?'등록된 PIN을 입력해 전화번호를 변경하세요.':'등록한 PIN을 입력해 주세요.'}</p>
+    ${setup&&state.admin?'<label>관리자 등록 코드<input name="code" autocomplete="one-time-code" required></label>':''}
     <label>${setup?'새 ':''}PIN · 숫자 6자리<input name="pin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="${setup?'new':'current'}-password" required></label>
     ${setup?'<label>PIN 다시 입력<input name="confirm" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" required></label>':''}
     ${setup||profile?'<label>전화번호 (선택)<input name="phone" type="tel" autocomplete="tel" placeholder="010-0000-0000"></label><small>입력하면 북클럽 노션 회원 명부에 저장됩니다.</small>':''}
