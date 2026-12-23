@@ -153,3 +153,13 @@
 .spread .diary{grid-template-columns:repeat(2,minmax(0,1fr));background:linear-gradient(90deg,#fffdf7 46%,#f6f2e8 49.5%,#dcd7ca 50%,#f6f2e8 50.5%,#fffdf7 54%)}
 }
 @media(max-width:800px){.album{position:static}.spread .diary{max-width:720px;margin-inline:auto}.diary .journal{font-size:17px}}
+
+#taste-view .discussion{max-width:780px;margin:40px auto 0;border-top:1px solid #cdcabc;padding-top:26px}
+.discussion article{padding:18px 0;border-bottom:1px solid #dedbd0}
+.discussion time,.discussion [role=status]{font-size:13px;color:#647269;margin-left:12px}
+#taste-view .discussion article p{margin:8px 0}
+#taste-view .discussion article button{padding:3px 10px;font-size:13px}
+.discussion form{text-align:right;margin-top:22px}
+#taste-view .discussion textarea{background:#fffdf7;resize:vertical;line-height:1.7;padding:16px;margin-bottom:10px}
+#taste-view .discussion form button:last-child{background:#285d4b;color:white;margin-right:0}
+.discussion [role=status]{float:left;margin:8px 0}

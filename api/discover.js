@@ -1,5 +1,6 @@
 const {picture}=require('../lib/pictures');
 const {session,noStore,sameOrigin}=require('../lib/access');
+const comments=require('../lib/comments');
 const source='43f0a874-f524-81e4-b1db-000b094354cd';
 const categories=['책','영화·공연','전시·문화','여행·공간','일상','기타'];
 const text=p=>(p?.title||p?.rich_text||[]).map(x=>x.plain_text).join('');
@@ -41,14 +42,30 @@ module.exports=async(req,res)=>{
         sorts:[{property:'작성일',direction:'descending'},{timestamp:'created_time',direction:'descending'}],
         page_size:50,...d.cursor?{start_cursor:d.cursor}:{}
       });
-      return res.json({rows:result.results.map(p=>item(p,user)),next:result.next_cursor});
+      const counts=await comments.counts(true).catch(()=>({}));
+      return res.json({rows:result.results.map(p=>({...item(p,user),commentCount:counts['discover:'+p.id]||0})),next:result.next_cursor});
     }
     let page;
     if(d.id){
       if(!/^[a-f0-9-]{36}$/i.test(d.id))return fail(400,'잘못된 글 번호입니다.');
       page=await call('pages/'+d.id);
       if(page.parent.data_source_id!==source||page.in_trash||page.archived||page.properties['미노출'].checkbox)return fail(404,'게시글을 찾을 수 없습니다.');
+      const topicId='discover:'+page.id;
+      if(get&&d.comments==='1')return res.json(await comments.list(topicId));
       if(get)return res.json(item(page,user,true));
+      if(['addComment','updateComment','deleteComment'].includes(d.action)){
+        const value=typeof d.content==='string'?d.content.trim():'';
+        if(d.action!=='deleteComment'&&(!value||value.length>3000))return fail(400,'댓글은 1~3000자로 입력해 주세요.');
+        if(d.action==='addComment'){
+          const comment={'Topic ID':topicId,'Comment ID':require('node:crypto').randomUUID(),AuthorID:user,Content:value,
+            CreatedAt:new Date().toLocaleString('sv-SE',{timeZone:'Asia/Seoul'})};
+          await comments.insert(comment,null);
+          return res.json({comment});
+        }
+        if(typeof d.commentId!=='string'||!d.commentId||d.commentId.length>120)return fail(400,'댓글을 확인해 주세요.');
+        if(!await comments.change(user,{topicId,action:d.action,commentId:d.commentId,content:value}))return fail(403,'본인의 댓글만 변경할 수 있습니다.');
+        return res.json({ok:true});
+      }
       if(text(page.properties['작성자'])!==user)return fail(403,'작성자만 변경할 수 있습니다.');
       if(d.action==='delete'){
         await call('pages/'+page.id,{in_trash:true},'PATCH');

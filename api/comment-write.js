@@ -10,7 +10,7 @@ module.exports=async(req,res)=>{
   if(!user||!sameOrigin(req))return fail(403,'다시 로그인해 주세요.');
   const {action,topicId,commentId,content,proof}=req.body||{};
   const valid=id=>typeof id==='string'&&id.length>0&&id.length<=120;
-  if(!valid(topicId)||!['addComment','updateComment','deleteComment'].includes(action)||
+  if(!valid(topicId)||topicId.startsWith('discover:')||!['addComment','updateComment','deleteComment'].includes(action)||
     (action!=='addComment'&&!valid(commentId)))return fail(400,'글 정보를 확인해 주세요.');
   const value=typeof content==='string'?content.trim():'';
   if(['addComment','updateComment'].includes(action)&&(!value||value.length>3000))return fail(400,'댓글은 1~3000자로 입력해 주세요.');

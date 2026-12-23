@@ -10,7 +10,7 @@ module.exports=async(req,res)=>{
     if(action==='getCommentCounts')return res.json(await require('../lib/comments').counts());
     if(action==='getComments'){
       const id=req.query.topicId;
-      if(typeof id!=='string'||!id||id.length>120)return res.status(400).end();
+      if(typeof id!=='string'||!id||id.startsWith('discover:')||id.length>120)return res.status(400).end();
       const comments=await require('../lib/comments').list(id);
       return res.status(200).json(req.query.count==='1'?comments.map(()=>({})):comments);
     }

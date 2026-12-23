@@ -142,6 +142,7 @@ function start(){
       do{
         const v=await api(cursor?'?cursor='+encodeURIComponent(cursor):'');
         if(current!==serial)return;
+        for(const row of v.rows)if(row.commentCount)row.title+=' ('+row.commentCount+')';
         rows.push(...v.rows);cursor=v.next;
       }while(cursor);
       draw();
@@ -169,7 +170,58 @@ function start(){
         const b=e.currentTarget;b.disabled=true;
         try{await api('',{action:'delete',id});location.replace(board);}catch(err){alert(err.message);b.disabled=false;}
       }));
+      discussion(r.id);
     }catch(e){if(!panel.hidden&&token===panel.firstChild)open(e.message);}
+  }
+  async function discussion(post){
+    const box=el('section',null,'discussion'),heading=el('h2','댓글'),list=el('div'),form=el('form');
+    const input=el('textarea'),status=el('div','댓글을 불러오는 중…');
+    status.setAttribute('role','status');
+    input.rows=3;input.maxLength=3000;input.required=true;
+    input.placeholder='댓글을 남겨 주세요.';input.setAttribute('aria-label','댓글 내용');
+    const save=el('button','댓글 등록'),cancel=button('취소',()=>reset());
+    form.append(input,status,cancel,save);
+    box.append(heading,list,form);panel.append(box);
+    let items=[],editing=null,busy=false;
+    function reset(c){
+      editing=c||null;input.value=c?.Content||'';cancel.hidden=!c;
+      save.textContent=c?'수정 완료':'댓글 등록';status.textContent='';
+      if(c)input.focus();
+    }
+    function drawComments(){
+      heading.textContent='댓글 '+items.length;list.replaceChildren();
+      for(const c of items){
+        const row=el('article');
+        row.append(el('strong',c.AuthorID),el('time',c.CreatedAt.slice(0,16)),el('p',c.Content));
+        if(c.AuthorID===access.user)row.append(button('수정',()=>reset(c)),button('삭제',()=>submit(c)));
+        list.append(row);
+      }
+    }
+    async function submit(remove){
+      if(busy||(!remove&&!input.value.trim()))return;
+      if(remove&&!confirm('이 댓글을 삭제할까요?'))return;
+      busy=true;
+      const content=input.value.trim(),target=remove||editing;
+      const disable=v=>box.querySelectorAll('button,textarea').forEach(n=>n.disabled=v);
+      disable(true);status.textContent='';
+      try{
+        if(!await access.verify()||!box.isConnected)return;
+        status.textContent='저장 중…';
+        const data=await api('',{action:remove?'deleteComment':editing?'updateComment':'addComment',id:post,commentId:target?.['Comment ID'],content});
+        if(remove)items=items.filter(c=>c!==remove);
+        else if(editing)editing.Content=content;
+        else items.push(data.comment);
+        if(!remove||editing===remove)reset();
+        drawComments();status.textContent=remove?'삭제했습니다.':'저장했습니다.';
+      }catch(e){status.textContent=e.message;}
+      finally{disable(false);busy=false;}
+    }
+    form.onsubmit=e=>{e.preventDefault();submit();};
+    form.hidden=true;
+    try{
+      items=await api('?comments=1&id='+encodeURIComponent(post));
+      reset();drawComments();form.hidden=false;
+    }catch(e){box.append(el('p',e.message),button('댓글 다시 불러오기',()=>{box.remove();discussion(post);}));}
   }
   function diary(r){
     const spread=el('div',null,'diary');
