@@ -1857,15 +1857,27 @@ customElements.define('readers-topics', ReadersTopics);
 // The hero and Next section always render from the same Notion record.
 function mountMeeting(){
   const el=id=>document.getElementById(id);
-  if(!board&&(!el('notice-date')||!el('notice-date').hasAttribute('data-dc-tpl'))){
-    if(!document.querySelector('x-dc'))return;
-    const observer=new MutationObserver(()=>{
-      if(el('notice-date')?.hasAttribute('data-dc-tpl')){observer.disconnect();mountMeeting();}
-    });
-    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-dc-tpl']});
-    return;
+  if(!board&&!document.body.hasAttribute('data-club-home'))return;
+  let version=0,lastResult,showHome;
+  // The homepage template can replace the entire notice after the request finishes.
+  if(!board){
+    let mounted;
+    const sync=(force=false)=>{
+      const date=el('notice-date');
+      if(!date||date.closest('x-dc')||!el('meeting-image')||!el('notice-memo'))return;
+      if(lastResult&&(force===true||mounted!==date||date.textContent.includes('로딩 중'))){
+        mounted=date;
+        render(...lastResult);
+      }
+    };
+    new MutationObserver(sync).observe(document.body,{childList:true,subtree:true});
+    showHome=sync;
   }
-  let version=0;
+  function show(m,error=false){
+    lastResult=[m,error];
+    if(board)render(m,error);
+    else showHome(true);
+  }
   const put=(id,s)=>{if(el(id))el(id).textContent=s;};
   const time=t=>{
     const [h,min]=t.split(':');
@@ -1910,14 +1922,25 @@ function mountMeeting(){
   }
   async function refresh(){
     const current=++version;
-    try{
-      const r=await fetch('/api/meetings',{cache:'no-store'});
-      if(!r.ok)throw Error();
-      const data=await r.json();
-      if(current===version)render(data.meeting);
-    }catch{if(current===version)render(null,true);}
+    for(let attempt=0;attempt<2&&current===version;attempt++){
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),12000);
+      let data;
+      try{
+        const r=await fetch('/api/meetings',{cache:'no-store',signal:controller.signal});
+        if(!r.ok)throw Error();
+        data=await r.json();
+      }catch{
+        if(current!==version)return;
+        if(attempt===1){show(null,true);return;}
+        await new Promise(resolve=>setTimeout(resolve,800));
+        continue;
+      }finally{clearTimeout(timeout);}
+      if(current===version)show(data.meeting);
+      return;
+    }
   }
-  window.addEventListener('readers-meeting-added',e=>{version++;render(e.detail.meeting);});
+  window.addEventListener('readers-meeting-added',e=>{version++;show(e.detail.meeting);});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
   setInterval(()=>{if(!document.hidden)refresh();},300000);
   refresh();
