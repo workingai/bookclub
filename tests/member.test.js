@@ -37,6 +37,21 @@ test('read before enrollment, verify for writes and update optional phone',async
  assert.equal((await send({...setup,pin:'000000',confirm:'000000'})).status,403);
  assert.equal((await send({action:'verify',pin,profile:true,phone:'010-0000-0000'})).write,true);
  assert.equal(p.전화번호.phone_number,'010-0000-0000');
+ const profile=()=>auth({method:'GET',headers:{cookie},query:{profile:'1'}},{setHeader(){},status(){return this},json(x){return x.profile}});
+ assert.equal((await profile()).phone,'010-0000-0000');
+ await send({});
+ assert.equal((await profile()).phone,undefined);
+ const change={action:'updateProfile',phone:'',newPin:'새번호7',confirm:'새번호7'};
+ assert.equal((await send(change)).status,403);
+ await send({action:'verify',pin});
+ assert.equal((await send({...change,confirm:'wrong'})).status,400);
+ assert.equal((await send({...change,id:'other'})).status,403);
+ assert.equal((await send({...change,role:'관리자'})).success,true);
+ assert.equal((await profile()).phone,'');
+ assert.equal((await profile()).role,'일반회원');
+ assert.equal((await send({action:'verify',pin})).status,403);
+ assert.equal((await send({action:'verify',pin:change.newPin})).write,true);
  p.상태.select.name='휴면';
  assert.equal((await send({})).status,401);
 });
+

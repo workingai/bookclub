@@ -20,13 +20,12 @@
     dialog.style.cssText='width:min(390px,92vw);max-height:90dvh;margin:auto;padding:26px;border:1px solid #d8dfd5;border-radius:16px;background:#fffdf6;color:#243c33;box-sizing:border-box;box-shadow:0 14px 55px #13282030;font:15px/1.55 sans-serif';
     const setup=state.setup;
     dialog.innerHTML=`<style>.member-check input:not([type=checkbox]){display:block;width:100%;box-sizing:border-box;padding:10px;margin:4px 0 12px;background:white;border:1px solid #c6d2cc;border-radius:7px;font-size:16px}.member-check button{border:none;border-radius:7px;padding:10px 16px;font:inherit;cursor:pointer}</style>
-    <form class="member-check"><h2 style="margin:0;font: bold 23px serif">${setup?'첫 글쓰기 준비':profile?'회원 정보 수정':'글쓰기 PIN 확인'}</h2>
-    <p><strong></strong> 님, ${setup?'글을 쓸 때 사용할 PIN을 정해 주세요.':profile?'등록된 PIN을 입력해 전화번호를 변경하세요.':'등록한 PIN을 입력해 주세요.'}</p>
+    <form class="member-check"><h2 style="margin:0;font: bold 23px serif">${setup?(profile?'PIN 등록':'첫 글쓰기 준비'):profile?'본인 확인':'글쓰기 PIN 확인'}</h2>
+    <p><strong></strong> 님, ${setup?'글을 쓸 때 사용할 PIN을 정해 주세요.':profile?'회원 정보를 확인하려면 PIN을 입력해 주세요.':'등록한 PIN을 입력해 주세요.'}</p>
     <label>${setup?'새 ':''}PIN · 한글, 영문, 숫자 4~12자<input name="pin" type="password" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="4" maxlength="12" autocomplete="${setup?'new':'current'}-password" required></label>
     ${setup?'<label>PIN 다시 입력<input name="confirm" type="password" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="4" maxlength="12" autocomplete="new-password" required></label>':''}
-    ${setup||profile?'<label>전화번호 (선택)<input name="phone" type="tel" autocomplete="tel" placeholder="010-0000-0000"></label>':''}
-    ${profile&&!setup?'<br><label><input type="checkbox" name="clearPhone"> 기존 전화번호 삭제</label>':''}
-    <p role="alert" style="color:#a13520"></p><div style="display:flex;justify-content:end;gap:8px"><button type="button">취소</button><button style="background:#285c49;color:white">${setup?'등록하고 계속':profile?'저장':'확인'}</button></div></form>`;
+    ${setup?'<label>전화번호 (선택)<input name="phone" type="tel" autocomplete="tel" placeholder="010-0000-0000"></label>':''}
+    <p role="alert" style="color:#a13520"></p><div style="display:flex;justify-content:end;gap:8px"><button type="button">취소</button><button style="background:#285c49;color:white">${setup?'등록하고 계속':'확인'}</button></div></form>`;
     document.body.append(dialog);
     dialog.querySelector('strong').textContent=user;
     const form=dialog.querySelector('form'),buttons=form.querySelectorAll('button'),message=form.querySelector('[role=alert]');

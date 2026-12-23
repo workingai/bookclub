@@ -20,8 +20,9 @@ module.exports=async(req,res)=>{
     if(get&&!current)return res.status(200).json({user:null});
     const data=get?{}:typeof req.body==='string'?JSON.parse(req.body):req.body||{};
     const verify=data.action==='verify';
-    const id=get||verify?current?.user:String(data.id||'').trim();
-    if(verify&&data.id!==id)return fail(403,'다시 로그인해 주세요.');
+    const update=data.action==='updateProfile';
+    const id=get||verify||update?current?.user:String(data.id||'').trim();
+    if((verify||update)&&data.id!==id)return fail(403,'다시 로그인해 주세요.');
     if(!id||id.length>80||data.signup)return fail(400,'로그인 정보를 확인해 주세요.');
     const {results}=await notion('data_sources/'+source+'/query',{filter:{property:'닉네임',title:{equals:id}},page_size:2});
     const page=results[0],p=page?.properties;
@@ -37,32 +38,43 @@ module.exports=async(req,res)=>{
     const reset=!admin&&p['PIN 등록']?.checkbox===false&&!!rich(p.인증값);
     const stored=reset?'':rich(p.인증값);
     const result={success:true,user,admin,setup:!stored,write:!!(get&&current.write&&stored&&current.admin===admin)};
-    if(verify){
+    const unlocked=!!(stored&&current?.write&&current.profileKey===stored.split('.')[0]&&current.profileUntil>Date.now()&&current.admin===admin);
+    const profile=()=>({role,joined:p.가입일?.date?.start||'',status:p.상태.select.name,unlocked,
+      ...(unlocked?{remaining:current.profileUntil-Date.now(),phone:p.전화번호?.phone_number||''}:{})});
+    if(get&&req.query?.profile==='1')result.profile=profile();
+    if(update&&!unlocked)return fail(403,'PIN 확인 시간이 지났습니다. 다시 확인해 주세요.');
+    if(verify||update){
       const pin=String(data.pin||'').normalize('NFC');
-      if(!/^[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9]{4,12}$/u.test(pin))return fail(400,'PIN은 한글, 영문, 숫자로 4~12자 입력해 주세요.');
+      if(!update&&!/^[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9]{4,12}$/u.test(pin))return fail(400,'PIN은 한글, 영문, 숫자로 4~12자 입력해 주세요.');
       if(!reset&&Date.parse(p.잠금.date?.start)>Date.now())return fail(429,'잠시 후 다시 시도해 주세요. 잠금은 15분 후 해제됩니다.');
       const patch=properties=>notion('pages/'+page.id,{properties},'PATCH');
       const [salt,digest]=stored.split('.');
-      if(stored&&!equal(await hash(pin,salt,page.id),digest)){
+      if(!update&&stored&&!equal(await hash(pin,salt,page.id),digest)){
         const n=(p.실패.number||0)+1;
         await patch({실패:{number:n>=5?0:n},잠금:{date:n>=5?{start:new Date(Date.now()+900000).toISOString()}:null}});
         return fail(403,n>=5?'5회 오류로 15분간 잠겼습니다.':'PIN을 확인해 주세요.');
       }
       const changes={실패:{number:0},잠금:{date:null}};
-      if(!stored){
-        if(pin!==String(data.confirm||'').normalize('NFC'))return fail(400,'두 PIN이 일치하지 않습니다.');
+      let profileKey=salt;
+      const next=update?String(data.newPin||'').normalize('NFC'):pin;
+      if(!stored||(update&&(next||data.confirm))){
+        if(!/^[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9]{4,12}$/u.test(next))return fail(400,'새 PIN은 한글, 영문, 숫자로 4~12자 입력해 주세요.');
+        if(next!==String(data.confirm||'').normalize('NFC'))return fail(400,'두 PIN이 일치하지 않습니다.');
         const random=crypto.randomBytes(16).toString('hex');
-        changes.인증값={rich_text:chunks(random+'.'+await hash(pin,random,page.id))};
+        profileKey=random;
+        changes.인증값={rich_text:chunks(random+'.'+await hash(next,random,page.id))};
         changes.등록키={rich_text:[]};
         changes['PIN 등록']={checkbox:true};
       }
-      if(data.profile||!stored){
+      if(update||data.profile||!stored){
         const phone=String(data.phone||'').trim();
         if(phone&&!/^\+?[\d -]{7,22}$/.test(phone)||phone&&!/^\d{7,15}$/.test(phone.replace(/\D/g,'')))return fail(400,'전화번호를 확인해 주세요.');
-        if(phone||data.clearPhone)changes.전화번호={phone_number:phone||null};
+        if(phone||data.clearPhone||(update&&data.phone!==undefined))changes.전화번호={phone_number:phone||null};
       }
       await patch(changes);
       result.write=true;result.setup=false;
+      setCookie(res,user,{...result,profileKey});
+      return res.status(200).json(result);
     }
     if(!get)setCookie(res,user,result);
     return res.status(200).json(result);

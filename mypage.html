@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>MyPage · Book Club</title>
+<link rel="icon" href="/favicon.svg">
+<script defer src="/access.js?v=6"></script>
+<script defer src="/photos.js?v=3"></script>
+<script defer src="/navigation.js?v=51"></script>
+<script defer src="/mypage.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f4ed;color:#27352e;font:16px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;min-height:100dvh}
+main{width:min(600px,90%);margin:0 auto;padding:116px 0 60px}
+h1{font:italic bold 32px Georgia,serif;color:#285d4b}
+dl{margin:0 0 24px;border-top:2px solid #355645}
+dl div{display:flex;align-items:center;padding:14px 4px;border-bottom:1px solid #dcd8cb}
+dt{min-width:90px;color:#686459;font-size:14px}dd{margin-left:auto;overflow-wrap:anywhere;text-align:right}
+button,input{font:inherit}
+button{cursor:pointer;padding:10px 20px;background:#285d4b;border:1px solid #285d4b;border-radius:8px;color:white}
+button:disabled{opacity:.6;cursor:wait}
+.secondary{background:none;color:#285d4b}
+form{background:#fffdf6;border:1px solid #ded9cc;border-radius:12px;padding:22px}
+label{display:block;font-weight:600}
+input:not([type=checkbox]){width:100%;margin:6px 0 16px;border-radius:6px;border:1px solid #ccc8be;padding:10px}
+small{font-size:13px;color:#666153;font-weight:400}
+.actions{margin-top:18px;display:flex;gap:8px}
+#logout{display:block;margin:32px auto 0;border:0;text-decoration:underline;text-underline-offset:4px}
+#logout[hidden]{display:none}
+#message{color:#285d4b;white-space:pre-line}
+</style></head>
+<body><readers-nav></readers-nav>
+<main><h1>MyPage</h1>
+<section id="account" hidden>
+<dl>
+<div><dt>닉네임</dt><dd id="nickname"></dd></div>
+<div><dt>가입일</dt><dd id="joined"></dd></div>
+<div><dt>회원 상태</dt><dd id="status"></dd></div>
+<div><dt>권한</dt><dd id="role"></dd></div>
+<div><dt>PIN</dt><dd id="pin-state"></dd></div>
+<div><dt>전화번호</dt><dd id="phone-state"></dd></div>
+</dl>
+<button id="unlock">PIN 확인</button>
+<button id="edit" hidden>회원 정보 수정</button>
+<form hidden id="edit-form">
+<label>전화번호 <small>선택 · 비우고 저장하면 삭제됩니다.</small><input type="tel" name="phone" autocomplete="tel" maxlength="22"></label>
+<label>새 PIN <small>변경 시에만 한글·영문·숫자 4~12자</small><input name="newPin" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" minlength="4" maxlength="12"></label>
+<label>새 PIN 다시 입력<input name="confirm" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" minlength="4" maxlength="12"></label>
+<label><input type="checkbox" id="show"> <small>PIN 보기</small></label>
+<div class="actions"><button type="submit">저장</button><button type="button" id="cancel" class="secondary">취소</button></div>
+</form>
+</section>
+<p role="status" id="message">회원 정보를 불러오는 중…</p>
+<button id="logout" hidden class="secondary">로그아웃</button>
+</main><club-footer></club-footer></body></html>
