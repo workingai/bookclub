@@ -22,6 +22,7 @@ module.exports=async(req,res)=>{
       if(!page||page.properties['미노출'].checkbox)return res.status(404).end();
       return res.json([topics.row(page,true)]);
     }
-    return res.json(publicTopics(await topics.list()));
+    const rows=await topics.list(!!user);
+    return res.json(user?rows:publicTopics(rows));
   }catch(_){return res.status(503).json({error:'잠시 후 다시 시도해 주세요.'});}
 };

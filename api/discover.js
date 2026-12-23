@@ -8,10 +8,13 @@ const {call,parseFiles,upload}=require('../lib/attachments');
 function item(page,user,full=false){
   const p=page.properties;
   const files=p['첨부파일'].files.map(f=>({name:f.name,url:link(f.file?.url||f.external?.url)}));
+  const images=files.filter(f=>/\.(png|jpe?g|webp|gif)$/i.test(f.name));
+  const photos=[...new Set([link(p['이미지 링크'].url),...images.map(f=>f.url)].filter(Boolean))];
   const author=text(p['작성자']);
   return {id:page.id,title:text(p['제목']),category:p['분류'].select?.name||'기타',
     date:p['작성일'].date?.start||'',author,
-    image:link(p['이미지 링크'].url)||files.find(f=>/\.(png|jpe?g|webp|gif)$/i.test(f.name))?.url||'',
+    image:photos[0]||'',photos:photos.slice(0,3),extra:Math.max(0,photos.length-3),documents:files.length-images.length,
+    excerpt:Array.from(text(p['본문']).trim()).slice(0,420).join(''),
     ...(full?{body:text(p['본문']),url:link(p['관련 링크'].url),imageLink:link(p['이미지 링크'].url),files,owner:user===author}:{})};
 }
 module.exports=async(req,res)=>{

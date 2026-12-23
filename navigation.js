@@ -962,8 +962,19 @@ class ReadersTopics extends HTMLElement {
           box-shadow: 0 1px 3px rgba(0,0,0,0.03);
           user-select: none;
         }
+        .topic-item:has(.topic-preview){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:13px 10px;padding:22px 26px}
+        .topic-item:has(.topic-preview) .book-badge{justify-self:start;min-width:0;max-width:min(100%,400px);box-sizing:border-box}
+        .topic-item:has(.topic-preview) .topic-main{grid-column:1/-1;grid-row:2;gap:8px}
+        .topic-item:has(.topic-preview) .topic-title{font-size:19px;font-weight:700}
+        .topic-preview{color:#5d605c;font-size:15px;line-height:1.8;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+        @media(max-width:767px){
+          .topic-item:has(.topic-preview){padding:17px;gap:12px 6px}
+          .topic-item:has(.topic-preview) .topic-title{font-size:17px}
+          .topic-item:has(.topic-preview) .topic-meta{font-size:12px;gap:5px}
+          .topic-preview{-webkit-line-clamp:3;font-size:14px}
+        }
         .topic-item:hover {
-          background: #F7FAF9;
+          background: #fffdf8;
           border-color: #2A6B52;
           transform: translateY(-2px);
           box-shadow: 0 6px 18px rgba(42, 107, 82, 0.08);
@@ -976,7 +987,7 @@ class ReadersTopics extends HTMLElement {
           color: #2A6B52;
         }
         .book-badge {
-          background: #E8F0ED;
+          background: #f2efe8;
           color: #2A6B52;
           font-weight: 700;
           padding: 6px 14px;
@@ -1387,19 +1398,25 @@ class ReadersTopics extends HTMLElement {
         row.setAttribute("tabindex", "0");
         row.title = "클릭하여 내용 보기";
         row.innerHTML = `
-          <div class="book-badge" title="${bookText}">
-            ${bookText}
-          </div>
+          <div class="book-badge"></div>
           <div class="topic-main">
             <div class="topic-title"></div>
           </div>
           <div class="topic-meta">
             ${dateText ? `<span class="topic-date">${dateText}</span>` : ''}
-            <span class="user-id">— ${writerText}</span>
+            <span class="user-id"></span>
             <span class="arrow-icon">→</span>
           </div>
         `;
 
+        const badge=row.querySelector('.book-badge');
+        badge.textContent=badge.title=bookText;
+        row.querySelector('.user-id').textContent='— '+writerText;
+        if(window.readersAccess.user&&item.Preview){
+          const preview=document.createElement('div');
+          preview.className='topic-preview';preview.textContent=item.Preview;
+          row.querySelector('.topic-main').append(preview);
+        }
         const title = row.querySelector(".topic-title");
         const subject = document.createElement('span');
         subject.className = 'topic-subject';
@@ -1606,7 +1623,7 @@ class ReadersTopics extends HTMLElement {
             if (!result.success) throw new Error(result.error || "토픽 삭제에 실패했습니다.");
             
             topicsData = topicsData.filter(t => t['Topic ID'] !== item['Topic ID']);
-            localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData.map(({Topic,Review,URL,files,version,...summary}) => summary)));
+            localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData.map(({Topic,Review,Preview,URL,files,version,...summary}) => summary)));
             window.dispatchEvent(new CustomEvent("readers-topic-deleted", { detail: item }));
             renderList();
             alert("토픽이 삭제되었습니다.");
@@ -1634,7 +1651,7 @@ class ReadersTopics extends HTMLElement {
           const hasUpdates = JSON.stringify(processed) !== JSON.stringify(topicsData);
           if (hasUpdates || !root.querySelector(".topic-item, .topic-detail-view")) {
             topicsData = processed;
-            localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData.map(({Topic,Review,URL,files,version,...summary}) => summary)));
+            localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData.map(({Topic,Review,Preview,URL,files,version,...summary}) => summary)));
             if (!currentDetailItem) {
               renderList();
             } else {
@@ -1690,7 +1707,7 @@ class ReadersTopics extends HTMLElement {
       if (e.detail) {
         // Optimistic UI Update: Prepend newly added topic immediately
         topicsData = [e.detail, ...topicsData.filter(item => !isSameTopic(item, e.detail))];
-        try { localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData.map(({Topic,Review,URL,files,version,...summary}) => summary))); } catch (err) { console.warn("Topic cache:", err); }
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData.map(({Topic,Review,Preview,URL,files,version,...summary}) => summary))); } catch (err) { console.warn("Topic cache:", err); }
         selectedTopicMonth = '';
         renderDetail(e.detail);
       }
@@ -1706,7 +1723,7 @@ class ReadersTopics extends HTMLElement {
         localStorage.setItem(EDITED_KEY, JSON.stringify(edited));
 
         topicsData = topicsData.map(item => isSameTopic(item, oldTopic) ? updatedTopic : item);
-        localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData.map(({Topic,Review,URL,files,version,...summary}) => summary)));
+        localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData.map(({Topic,Review,Preview,URL,files,version,...summary}) => summary)));
 
         if (currentDetailItem && isSameTopic(currentDetailItem, oldTopic)) {
           currentDetailItem = updatedTopic;
@@ -1721,7 +1738,7 @@ class ReadersTopics extends HTMLElement {
     window.addEventListener("readers-login", () => { loadData(); });
     window.addEventListener("readers-logout", () => {
       ++topicLoadVersion;
-      topicsData = topicsData.map(({Topic,Review,URL,files,version,...summary}) => summary);
+      topicsData = topicsData.map(({Topic,Review,Preview,URL,files,version,...summary}) => summary);
       currentDetailItem = null; topicCommentCounts.clear();commentDrafts.clear();
       renderList(); loadData();
     });

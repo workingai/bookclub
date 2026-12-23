@@ -10,9 +10,9 @@
 <link rel="apple-touch-icon" href="/icons/bookclub-192.png">
 <script src="./access.js?v=3" defer></script>
 <script defer src="/photos.js?v=2"></script>
-<script defer src="/navigation.js?v=40"></script>
-<link rel="stylesheet" href="/discover.css?v=3">
-<script src="/discover.js?v=7" defer></script>
+<script defer src="/navigation.js?v=41"></script>
+<link rel="stylesheet" href="/discover.css?v=5">
+<script src="/discover.js?v=8" defer></script>
 </head>
 <body>
 <x-dc>
@@ -100,8 +100,8 @@
   }
 
   /* Light page stock and a horizontal binding crease */
-  #discussion,#apply{position:relative}
-  #discussion::before,#apply::before{
+  #notice,#discussion,#apply,#archive,#club-footer{position:relative}
+  #notice::before,#discussion::before,#apply::before,#archive::before,#club-footer::before{
     content:"";position:absolute;pointer-events:none;z-index:1;
     left:0;right:0;top:0;height:clamp(40px,5vw,72px);transform:translateY(-50%);
     background:linear-gradient(to bottom,
@@ -111,12 +111,15 @@
       rgba(85,88,80,.07) 56%,rgba(85,88,80,.02) 65%,
       rgba(255,255,248,.45) 82%,transparent 100%);
   }
-  #apply{background:#fcf9ef;color:#323b35}
+  #notice::before{opacity:.72;z-index:4}
+  #club-footer::before{height:32px;opacity:.58}
+  #archive,#apply{scroll-margin-top:72px}
+  #apply{background:#faf6ef;color:#323b35}
   #apply .taste-inner>p{color:#505c54}
   #apply button{border-color:#cdd7cc}
-  #apply button:hover,#apply button[aria-pressed=true],#apply .primary{background:#dfece2;color:#31493c}
+  #apply button:hover,#apply button[aria-pressed=true],#apply .primary{background:#eee6d8;color:#31493c}
   #apply .taste-card{box-shadow:0 2px 10px #67635312;border:1px solid #ece9df}
-  #notice{background:#f0f5ef;padding:64px 24px 44px;scroll-margin-top:68px}
+  #notice{background:#fffaf0;padding:64px 24px 44px;scroll-margin-top:68px}
   .meeting{max-width:1200px;margin:auto;color:#243d35;word-break:keep-all;overflow-wrap:anywhere}
   .meeting-top{color:#303632}
   .meeting-top h2{font:700 30px/1.4 'Noto Serif KR',serif;margin:0 0 26px;color:#1a1a1a}
@@ -126,7 +129,7 @@
   .meeting-info>div+div{padding-left:clamp(20px,4vw,64px);border-left:1px solid #cdd3ce}
   .meeting-info small{display:flex;align-items:center;gap:6px;font-size:14px;color:#2a6b52;margin-bottom:6px;font-weight:600}
   #notice-map-icon a{margin-left:8px;color:#2a6b52!important;vertical-align:middle}
-  #notice-memo{background:#e2ede4;border-radius:8px;padding:14px 18px;font-size:14px;line-height:1.7}
+  #notice-memo{background:#f1e9d9;border-radius:8px;padding:14px 18px;font-size:14px;line-height:1.7}
   #book{display:grid;grid-template-columns:min(26%,260px) 1fr;align-items:center;gap:6%;padding:56px 0 22px;scroll-margin-top:82px;perspective:1200px}
   #book img{display:block;width:100%;border-radius:7px;box-shadow:0 12px 28px #1e382d24;transform:rotateY(-10deg) rotateZ(-2.5deg);transition:transform .45s ease,box-shadow .45s ease}
   @media(hover:hover) and (prefers-reduced-motion:no-preference){
@@ -225,7 +228,7 @@
   </section>
 
   <!-- DISCUSSION (GREY BACKGROUND) -->
-  <div id="discussion" class="section-padding-large" style="background:#eeeeec;padding:64px 24px 80px;box-sizing:border-box;">
+  <div id="discussion" class="section-padding-large" style="background:#efefed;padding:64px 24px 80px;box-sizing:border-box;">
     <div style="max-width:1200px;margin:0 auto;">
       <div style="font-size:19px;font-weight:700;letter-spacing:0.05em;color:#2A6B52;font-style:italic;margin-bottom:12px;font-family:'Fredoka', sans-serif;">Topic</div>
       <div style="font-family:'Noto Serif KR',serif;font-size:30px;font-weight:700;margin-bottom:12px;color:#1A1A1A;">함께 나누고 싶은 이야기들..</div>
@@ -243,7 +246,7 @@
   <div id="apply"></div>
 
   <!-- ARCHIVE -->
-  <div id="archive" style="background:oklch(0.96 0.015 70);padding:90px 0;">
+  <div id="archive" style="background:#eeeae3;padding:90px 0;">
     <div style="max-width:1200px;margin:0 auto;padding:0 24px;box-sizing:border-box;">
       <div style="font-size:13px;font-weight:700;letter-spacing:0.1em;color:#2A6B52;text-transform:uppercase;margin-bottom:12px;">지난 모임</div>
       <div style="font-family:'Noto Serif KR',serif;font-size:34px;font-weight:700;margin-bottom:36px;">우리가 함께 읽어온 책들</div>
@@ -253,6 +256,7 @@
   </div>
 
   <!-- FOOTER -->
+  <footer id="club-footer">
   <div style="max-width:1200px;margin:0 auto;padding:48px 24px;box-sizing:border-box;text-align:center;">
     <div style="font-family:'Noto Serif KR',serif;font-weight:700;font-size:18px;margin-bottom:8px;">Reader's Club</div>
     <div style="font-size:13px;color:oklch(0.5 0.02 60);display:flex;justify-content:center;align-items:center;gap:8px;">
@@ -261,6 +265,7 @@
       <a href="#" onclick="event.preventDefault(); window.dispatchEvent(new CustomEvent('open-admin-modal'))" style="color:inherit;text-decoration:none;font-weight:600;">admin</a>
     </div>
   </div>
+  </footer>
 
 </div>
 

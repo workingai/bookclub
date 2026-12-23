@@ -53,6 +53,42 @@ function start(){
     inner.replaceChildren(el('h2','다른 글'),grid,bottom);
     inner.hidden=true;
   }
+  if(!id&&!writing){
+    inner.classList.add('taste-feed');
+    const intro=el('aside',null,'taste-intro');
+    intro.append(el('div','Discovery','taste-kicker'),head,inner.querySelector('p'),filters);
+    const stream=el('div',null,'taste-stream');
+    stream.append(grid,bottom);
+    inner.replaceChildren(intro,stream);
+  }
+  function feedEntry(r){
+    const entry=el('a',null,'feed-entry');
+    entry.href=postUrl(r.id);
+    const meta=el('div',null,'feed-meta');
+    meta.append(el('b',r.author),el('span',r.category),el('time',r.date.replaceAll('-','.')));
+    entry.append(meta,el('h3',r.title));
+    if(r.excerpt)entry.append(el('div',r.excerpt,'feed-copy'));
+    const photos=r.photos||[r.image].filter(Boolean);
+    if(photos.length){
+      const media=el('div',null,'feed-media');
+      function layout(){
+        const tiles=[...media.children];
+        if(!tiles.length){media.remove();return;}
+        media.dataset.count=tiles.length;
+        media.classList.toggle('feed-book',tiles.length===1&&r.category==='책');
+        for(const tile of tiles)tile.querySelector('span')?.remove();
+        if(r.extra)tiles.at(-1).append(el('span','+'+r.extra));
+      }
+      for(const src of photos){
+        const tile=el('div'),img=picture(src);
+        img.onerror=()=>{tile.remove();layout();};
+        tile.append(img);media.append(tile);
+      }
+      layout();entry.append(media);
+    }
+    if(r.documents)entry.append(el('small','첨부파일 '+r.documents+'개','feed-files'));
+    return entry;
+  }
   root.replaceChildren(panel,inner);
   function draw(){
     filters.replaceChildren();grid.replaceChildren();bottom.replaceChildren();
@@ -62,6 +98,7 @@ function start(){
     }
     const active=rows.filter(r=>r.id!==id).filter(r=>category==='전체'||category===r.category);
     for(const r of active.slice(0,limit)){
+      if(!id){grid.append(feedEntry(r));continue;}
       const card=el('a',null,'taste-card');
       card.href=postUrl(r.id);
       const cover=el('div',null,'taste-cover');
@@ -80,7 +117,7 @@ function start(){
     if(!access.user){
       panel.hidden=true;panel.replaceChildren();inner.hidden=false;
       document.title="Book Club";
-      if(standalone)inner.replaceChildren(el('h2','취향의 발견'),bottom);
+      if(standalone&&(id||writing))inner.replaceChildren(el('h2','취향의 발견'),bottom);
       bottom.replaceChildren(button('로그인하고 둘러보기',()=>access.require()));return;
     }
     if(writing){edit({});return;}
