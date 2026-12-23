@@ -47,3 +47,42 @@
 .board-page #taste-view:not([hidden])+.taste-inner .taste-cover{aspect-ratio:1}
 
 
+
+/* Writing paper */
+.board-page #taste-view.notebook{
+  --gutter:clamp(34px,7vw,76px);
+  --ink:#213f36;
+  position:relative;
+  padding:32px clamp(18px,5vw,58px) 40px var(--gutter);
+  border:1px solid #ded5bf;
+  border-left:clamp(8px,1.4vw,16px) solid #264f44;
+  border-radius:6px 16px 16px 6px;
+  background:linear-gradient(90deg,#806c4320,transparent 20px),
+    linear-gradient(90deg,transparent calc(var(--gutter) - 17px),#c2705a50 calc(var(--gutter) - 17px) calc(var(--gutter) - 16px),transparent calc(var(--gutter) - 16px)),#fffcf1;
+  box-shadow:0 3px #eee8d7,0 4px #d4ccba,0 7px #fdf9ec,0 8px #d4ccba,0 18px 38px #533d2017;
+}
+#taste-view.notebook::before{content:"";position:absolute;right:8%;top:-3px;width:25px;height:58px;background:linear-gradient(90deg,#a8482d,#c96a48 15% 85%,#a8482d);clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)}
+#taste-view.notebook h1{font-family:"Gowun Batang",serif;letter-spacing:-.04em;color:var(--ink)}
+#taste-view.notebook .note-meta{display:flex;justify-content:space-between;align-items:center;color:#776a53;font:italic 15px Georgia,serif;margin:16px 0}
+#taste-view.notebook select{width:auto;background:transparent;color:#285d4b;border-color:#bdb89f;padding:5px 8px;margin:0}
+#taste-view.notebook :is(input[name=title],textarea){
+  margin:0;padding:0;border:0;border-radius:0;box-shadow:none;color:var(--ink);
+  font-family:"Gowun Batang",Batang,serif;caret-color:#ad4c31;background:transparent;
+}
+#taste-view.notebook input[name=title]{font-size:clamp(21px,3vw,26px);font-weight:700;line-height:2;border-bottom:2px solid #789588}
+#taste-view.notebook textarea{
+  font-size:clamp(18px,2vw,20px);line-height:36px;resize:none;overflow:hidden;
+  background:repeating-linear-gradient(transparent 0 35px,#adc2bb91 35px 36px);
+}
+#taste-view.notebook :is(input[name=title],textarea):focus{outline:0;box-shadow:inset 0 -2px #326852}
+#taste-view.notebook ::placeholder{color:#827d6f;opacity:1}
+#taste-view.notebook .note-links{margin:26px 0 16px;font-size:14px}
+#taste-view.notebook summary{cursor:pointer;font-weight:600}
+#taste-view.notebook input[type=file]{background:transparent;border:1px dashed #b8b49f;font-size:14px}
+#taste-view.notebook input::file-selector-button{background:#e7ede1;color:#234e3f;padding:8px 12px;border:0;border-radius:5px;margin-right:10px;cursor:pointer}
+#taste-view.notebook small{display:block;line-height:1.65;word-break:keep-all}
+@media(max-width:480px){
+  .board-page #taste-view.notebook{width:calc(100% - 20px);padding-top:22px;--gutter:26px}
+  #taste-view.notebook textarea{line-height:32px;background:repeating-linear-gradient(transparent 0 31px,#adc2bb91 31px 32px)}
+  #taste-view.notebook .note-meta{font-size:13px}
+}

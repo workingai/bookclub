@@ -177,7 +177,26 @@ function start(){
   function edit(r){
     open(r.id?'글 수정':'취향 나누기');
     const form=el('form');
-    form.innerHTML='<label>분류<select name="category"></select></label><label>제목<input name="title" maxlength="150" required></label><label>이야기<textarea name="body" rows="5" maxlength="20000"></textarea></label><label>관련 링크<input name="url" type="url" placeholder="https://"></label><label>이미지 링크<input name="imageLink" type="url" placeholder="https://"></label><label>사진·파일 추가 (JPG, PNG, GIF, WebP, PDF)<input name="uploads" type="file" accept="image/jpeg,image/png,image/gif,image/webp,application/pdf" multiple></label><small>최대 5개 · 총 3MB 초과 시 사진 자동 압축 (GIF·PDF 제외)</small>';
+    panel.classList.add('notebook');
+    form.innerHTML=`
+      <div class="note-meta">
+        <select aria-label="분류" name="category"></select>
+        <time></time>
+      </div>
+      <input aria-label="제목" name="title" placeholder="제목을 적어주세요" maxlength="150" required>
+      <textarea aria-label="이야기" name="body" placeholder="어떤 순간이 마음에 남았나요?" rows="8" maxlength="20000"></textarea>
+      <details class="note-links">
+        <summary>관련 링크 · 이미지 링크</summary>
+        <label>관련 링크<input name="url" type="url" placeholder="https://"></label>
+        <label>이미지 링크<input name="imageLink" type="url" placeholder="https://"></label>
+      </details>
+      <label>사진·파일 추가<input name="uploads" type="file" accept="image/jpeg,image/png,image/gif,image/webp,application/pdf" multiple></label>
+      <small>JPG, PNG, GIF, WebP, PDF · 최대 5개 · 총 3MB 초과 시 사진 자동 압축 (GIF·PDF 제외)</small>`;
+    const date=r.date||new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
+    form.querySelector('time').textContent=date.replaceAll('-',' . ');
+    const links=form.querySelector('details');
+    links.open=Boolean(r.url||r.imageLink);
+    links.addEventListener('invalid',()=>{links.open=true;},true);
     const fields=form.elements;
     cats.forEach(c=>fields.category.add(new Option(c,c)));
     for(const k of ['category','title','body','url','imageLink'])fields.namedItem(k).value=r[k]||(k==='category'?(category==='전체'?'책':category):'');
@@ -189,6 +208,16 @@ function start(){
     });
     const save=el('button',r.id?'수정 완료':'등록하기','primary'),message=el('p');
     message.role='alert';form.append(message,save);panel.append(form);
+    const body=fields.namedItem('body');
+    function resizePaper(){
+      const line=parseFloat(getComputedStyle(body).lineHeight);
+      body.style.height='auto';
+      body.style.height=Math.ceil(body.scrollHeight/line)*line+'px';
+    }
+    body.addEventListener('input',resizePaper);
+    window.addEventListener('resize',resizePaper);
+    document.fonts.ready.then(resizePaper);
+    resizePaper();
     form.onsubmit=async event=>{
       event.preventDefault();if(save.disabled)return;
       save.disabled=true;message.textContent='저장 중…';
