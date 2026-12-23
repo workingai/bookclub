@@ -8,11 +8,23 @@ module.exports=async(req,res)=>{
   const normalized=/^20\d{2}-(?:0[1-9]|1[0-2])$/.test(raw)?raw+'/':raw;
   const target=normalized.endsWith('/')?normalized+'index.html':normalized;
   const issue=/^(20\d{2}-(?:0[1-9]|1[0-2]))\/index\.html$/.exec(target);
-  if(!issue&&!/^(?:2026-(?:10|11)\/(?:index\.html|article-[1-5]\.(?:svg|webp))|bookclub-2026-10\.pdf)$/.test(target))return res.status(404).end();
+  const latest=raw==='latest/';
+  if(!latest&&!issue&&!/^(?:2026-(?:10|11)\/(?:index\.html|article-[1-5]\.(?:svg|webp))|bookclub-2026-10\.pdf)$/.test(target))return res.status(404).end();
   if(!session(req)){
     const dest='/topics/'+normalized;
     res.setHeader('Location','/?login=1&returnTo='+encodeURIComponent(dest));
     return res.status(303).end();
+  }
+  if(latest){
+    try{
+      const [issue]=await require('../lib/journal').published();
+      if(!issue){
+        res.setHeader('Content-Type','text/html; charset=utf-8');
+        return res.status(404).end('<p>토픽 저널은 아직 준비 중입니다.</p><a href="/#discussion">게시판으로 돌아가기</a>');
+      }
+      res.setHeader('Location','/topics/'+issue.month+'/');
+      return res.status(302).end();
+    }catch{return res.status(503).end('저널을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');}
   }
   if(issue){
     try{

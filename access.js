@@ -6,7 +6,7 @@
   clearCache();
   const setUser=value=>{user=value||null;if(user)localStorage.setItem('readers_user_id',user);else{localStorage.removeItem('readers_user_id');clearCache();}};
   const openLogin=()=>window.dispatchEvent(new CustomEvent('readers-request-login'));
-  const safeReturn=value=>typeof value==='string'&&/^\/topics\/(?:20\d{2}-(?:0[1-9]|1[0-2])\/(?:index\.html)?|bookclub-2026-10\.pdf)$/.test(value)?value:null;
+  const safeReturn=value=>typeof value==='string'&&/^\/topics\/(?:20\d{2}-(?:0[1-9]|1[0-2])\/(?:index\.html)?|latest\/|bookclub-2026-10\.pdf)$/.test(value)?value:null;
   const params=new URLSearchParams(location.search),returnTo=safeReturn(params.get('returnTo'));
   const ready=fetch('/api/session',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(data=>{
     state=data;setUser(data.user);if(user)window.dispatchEvent(new CustomEvent('readers-login',{detail:user}));return user;
