@@ -25,7 +25,7 @@ test('Notion topics: upload, private detail, retry, author edit, selective attac
     }
     return {ok:true,json:async()=>result};
   });
-  const headers=id=>id?{cookie:'readers_session='+token(id)}:{};
+  const headers=id=>id?{cookie:'readers_session='+token(id,Date.now(),{write:true,admin:id==='정훈'})}:{};
   const res={setHeader(){},status(n){this.code=n;return this},json(x){return x},end(){return this.code}};
   const write=(body,id='member')=>handler({headers:headers(id),method:'POST',body:{...body,id}},res);
   const read=(topicId,id)=>content({method:'GET',headers:headers(id),query:{action:'getTopics',topicId}},res);

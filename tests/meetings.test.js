@@ -15,7 +15,7 @@ test('meetings: Seoul end time, hidden, admin permissions, conflicts and uploads
     return {ok:true,json:async()=>url.endsWith('query')?{results}:url.endsWith('file_uploads')?{id:'file'}:url.endsWith('send')?{status:'uploaded'}:results[0]};
   });
   const res={setHeader(){},status(code){this.code=code;return this},json(x){return x},end(){}};
-  const req=(user,body,admin)=>handler({method:body?'POST':'GET',body,headers:user?{cookie:'readers_session='+token(user)}:{},query:{admin}},res);
+  const req=(user,body,admin)=>handler({method:body?'POST':'GET',body,headers:user?{cookie:'readers_session='+token(user,Date.now(),{write:true,admin:user==='정훈'})}:{},query:{admin}},res);
   const time=t.mock.method(Date,'now',()=>Date.parse('2027-01-16T08:59:59Z'));
   assert.equal((await req()).meeting.date,'2027-01-16');
   time.mock.mockImplementation(()=>Date.parse('2027-01-16T09:00:00Z'));

@@ -34,7 +34,7 @@ function upcoming(rows){
 module.exports=async(req,res)=>{
   noStore(res);
   const fail=(n,error)=>res.status(n).json({error});
-  const admin=session(req)?.user==='정훈';
+  const auth=session(req),admin=auth?.write&&auth.admin;
   if(!['GET','POST'].includes(req.method))return res.status(405).end();
   if((req.method==='POST'||req.query.admin)&&(!admin||!sameOrigin(req)))return fail(403,'관리자 로그인이 필요합니다.');
   try{

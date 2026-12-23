@@ -6,7 +6,8 @@ module.exports=async(req,res)=>{
   noStore(res);
   const fail=(code,error)=>res.status(code).json({error});
   if(req.method!=='POST')return res.status(405).end();
-  const user=session(req)?.user;
+  const auth=session(req);
+  const user=auth?.write?auth?.user:null;
   if(!user||!sameOrigin(req))return fail(403,'다시 로그인해 주세요.');
   const {id,index,size,name,data,hash}=req.body||{};
   if(!Number.isSafeInteger(size)||size<5||size>limit)return fail(400,'PDF는 한 파일당 20MB까지 가능합니다.');

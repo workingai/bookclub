@@ -6,7 +6,8 @@ const crypto=require('node:crypto');
 module.exports=async(req,res)=>{
   noStore(res);
   if(req.method!=='POST')return res.status(405).end();
-  const user=session(req)?.user;
+  const auth=session(req);
+  const user=auth?.write?auth?.user:null;
   if(!user||!sameOrigin(req))return res.status(403).json({success:false,error:'다시 로그인해 주세요.'});
   const fail=error=>res.json({success:false,error});
   let d;
@@ -18,7 +19,7 @@ module.exports=async(req,res)=>{
   try{
     const page=await find(id);
     const prev=page&&row(page,true);
-    if(page&&(page.properties['미노출'].checkbox||(prev.ID.toLowerCase()!==user.toLowerCase()&&!['admin','관리자'].includes(user))))return fail('본인 글만 변경할 수 있습니다.');
+    if(page&&(page.properties['미노출'].checkbox||(prev.ID.toLowerCase()!==user.toLowerCase()&&!auth.admin)))return fail('본인 글만 변경할 수 있습니다.');
     if(!adding&&!page)return fail('글을 찾을 수 없습니다.');
     if(page&&adding)return res.json({success:true,topic:prev});
     if(page&&d.version&&d.version!==prev.version)return fail('글이 변경되었습니다. 입력 내용을 복사한 뒤 새로고침해 주세요.');

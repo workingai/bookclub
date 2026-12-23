@@ -16,7 +16,8 @@ function item(page,user,full=false){
 }
 module.exports=async(req,res)=>{
   noStore(res);
-  const user=session(req)?.user;
+  const auth=session(req);
+  const user=auth?.write||req.method==='GET'?auth?.user:null;
   const fail=(n,error)=>res.status(n).json({error});
   const get=req.method==='GET';
   if(!get&&req.method!=='POST')return res.status(405).end();

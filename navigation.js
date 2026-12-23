@@ -1,5 +1,5 @@
 (() => {
-const NAV_API_URL = "https://script.google.com/macros/s/AKfycbxAOsg5g3sr2w4HrbpSMXc51hbC96h0cYnzoZoEq3v4-4lOjrWi2DnMuMY_CSG82XfNJA/exec";
+const NAV_API_URL = '/api/content';
 
 function topicLinkURL(value) {
   try {
@@ -33,32 +33,6 @@ async function topicRequestJSON(url, options = {}, timeout = 15000) {
     clearTimeout(timer);
   }
 }
-
-const retryPrefix = 'readers-topic-retry:';
-async function retryTopicMirror(key) {
-  try {
-    await window.readersAccess.ready;
-    const body = localStorage.getItem(key);
-    if (!body) return;
-    const result = await topicRequestJSON(JSON.parse(body).action==='retryComment'?'/api/comment-write':'/api/topic-write', {
-      method:'POST', headers:{'Content-Type':'application/json'}, body
-    }, 45000);
-    if (result.success && !result.pending && localStorage.getItem(key) === body) localStorage.removeItem(key);
-  } catch (_) { /* Keep the signed receipt for the next visit. */ }
-}
-function checkTopicMirror(result) {
-  if (result?.missingId) alert('홈페이지에는 등록됐지만 글 ID가 없어 노션 연동을 확인하지 못했습니다.');
-  if (!result?.pending) return;
-  const key = retryPrefix + (result.pending.commentId || result.pending.topicId);
-  try {
-    localStorage.setItem(key,JSON.stringify(result.pending));
-    setTimeout(() => retryTopicMirror(key), 15000);
-  } catch (_) { alert('홈페이지에는 반영됐지만 노션 연동 재시도를 예약하지 못했습니다.'); return; }
-  alert('홈페이지에는 반영됐습니다. 노션 연동은 지연되어 자동으로 다시 시도합니다.');
-}
-window.addEventListener('load', async () => {
-  for (const key of Object.keys(localStorage)) if (key.startsWith(retryPrefix)) await retryTopicMirror(key);
-});
 
 // Use a native listener: the page renderer does not support string onClick props on buttons.
 document.addEventListener('click', event => {
@@ -126,6 +100,7 @@ async function setupTopicEditor(form) {
   window.addEventListener('readers-login',()=>location.reload());
   const user=access.user;
   if(!user){clear();return;}
+  if(!await access.verify()){location.replace('/#topic');return;}
   let original;
   const label=editId?'수정 완료':'토픽 등록하기';
   if(editId){
@@ -136,7 +111,7 @@ async function setupTopicEditor(form) {
       if(access.user!==user)return;
       original=rows.find(row=>row['Topic ID']===editId);
       if(!original){status.textContent='글을 찾을 수 없습니다.';return;}
-      if(original.ID.toLowerCase()!==user.toLowerCase()&&!['admin','관리자'].includes(user)){
+      if(original.ID.toLowerCase()!==user.toLowerCase()&&!access.admin){
         status.textContent='작성자만 수정할 수 있습니다.';return;
       }
       for(const [name,key] of Object.entries({book:'Book',title:'Subject',url:'URL',review:'Review',topic:'Topic'})){
@@ -427,13 +402,13 @@ class ReadersNav extends HTMLElement {
 
     // Check login state
     const updateAuthState = () => {
-      const savedUser = localStorage.getItem("readers_user_id");
+      const savedUser = window.readersAccess.user?.replaceAll("&","&amp;").replaceAll("<","&lt;");
       const makeAuthHTML = (isMobile) => {
         if (savedUser) {
           return `
             <span style="color:#2A6B52; font-weight:600; font-size:${isMobile ? '14px' : '13px'};">${savedUser} 님</span>
-            <readers-push-toggle></readers-push-toggle>
-            ${savedUser === "정훈" ? `<button type="button" class="admin-btn" style="background:#2A6B52;border:1px solid #2A6B52;color:white;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;font-family:inherit;line-height:1.2;">관리자</button>` : ""}
+            <button class="member-profile" style="border:none;background:none;color:#285c49;cursor:pointer">회원 정보</button>
+            ${window.readersAccess.admin ? `<button type="button" class="admin-btn" style="background:#2A6B52;border:1px solid #2A6B52;color:white;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;font-family:inherit;line-height:1.2;">관리자</button>` : ""}
             <button class="logout-btn" style="background:none; border:1px solid #2A6B52; color:#2A6B52; padding:6px 12px; border-radius:6px; cursor:pointer; font-weight:600; font-size:12px; font-family:'Noto Sans KR',sans-serif; transition:all 0.2s ease; line-height:1.2;">로그아웃</button>
           `;
         } else {
@@ -446,6 +421,7 @@ class ReadersNav extends HTMLElement {
       if (authContainer) authContainer.innerHTML = makeAuthHTML(false);
       if (authContainerMobile) authContainerMobile.innerHTML = makeAuthHTML(true);
 
+      shadow.querySelectorAll('.member-profile').forEach(b=>b.onclick=()=>window.readersAccess.verify(true));
       shadow.querySelectorAll('.admin-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           hamburgerBtn.classList.remove('active');
@@ -521,7 +497,7 @@ class ReadersNav extends HTMLElement {
         await window.readersAccess.login(idVal, signupCheck.checked, codeInput.value.trim());
 
         // Successfully logged in/registered
-        localStorage.setItem("readers_user_id", idVal);
+        localStorage.setItem("readers_user_id", window.readersAccess.user);
         loginModal.style.display = "none";
         updateAuthState();
         
@@ -556,7 +532,8 @@ class ReadersNav extends HTMLElement {
     record.onchange=fillMeeting;
     shadow.getElementById('admin-modal-close-btn').onclick=()=>{adminModal.style.display='none';};
     window.addEventListener('open-admin-modal',async()=>{
-      if(busy||window.readersAccess.user!=='정훈')return;
+        if(!await window.readersAccess.verify())return;
+      if(busy||!window.readersAccess.admin)return;
       adminModal.style.display='flex';
       adminModal.firstElementChild.scrollTop=0;
       busy=fieldset.disabled=record.disabled=save.disabled=true;
@@ -566,7 +543,7 @@ class ReadersNav extends HTMLElement {
         const response=await fetch('/api/meetings?admin=1',{cache:'no-store'});
         const data=await response.json();
         if(!response.ok)throw Error(data.error);
-        if(window.readersAccess.user!=='정훈')return;
+        if(!window.readersAccess.admin)return;
         meetings=data.rows;
         for(const m of [...meetings].reverse())record.add(new Option([m.date,m.start,m.subject,m.hidden?'(미노출)':''].join(' '),m.id));
         const next=meetings.find(m=>!m.hidden&&Date.parse(m.date+'T'+m.end+':00+09:00')>Date.now());
@@ -577,7 +554,7 @@ class ReadersNav extends HTMLElement {
     });
     form.onsubmit=async event=>{
       event.preventDefault();
-      if(busy||window.readersAccess.user!=='정훈')return;
+      if(busy||!window.readersAccess.admin)return;
       const data=Object.fromEntries(keys.map(k=>[k,form.elements.namedItem(k).value.trim()]));
       if(data.start>=data.end){feedback.textContent='종료 시간을 시작 시간보다 늦게 설정해 주세요.';return;}
       Object.assign(data,{id:record.value,version:selected()?.version,hidden:form.elements.namedItem('hidden').checked,remove:form.elements.namedItem('remove').checked});
@@ -854,6 +831,7 @@ function mountTopicComments(container, topic) {
         btn.onclick=()=>{if(!state.pending&&!loading)fn();};controls.append(btn);
       };
       const change=async (remove,field)=>{
+        if(!await window.readersAccess.verify())return;
         const content=field?.value.trim();
         if(remove&&!confirm('이 댓글을 삭제할까요?'))return;
         if(!remove&&!content){field.focus();return;}
@@ -892,10 +870,11 @@ function mountTopicComments(container, topic) {
     e.preventDefault();if(loading||state.pending)return;
     const id=localStorage.getItem('readers_user_id'),content=input.value.trim();
     if(!id||!content){status.textContent=!id?'상단에서 로그인한 후 댓글을 등록해 주세요.':'댓글 내용을 입력해 주세요.';return;}
+    if(!await window.readersAccess.verify())return;
     state.pending=true;sync();status.textContent='';
     try{const result=await writeComment({action:'addComment',topicId,content});
       if(!result.success||!result.comment?.['Comment ID'])throw Error(result.error||'등록 결과를 확인하지 못했습니다.');
-      comments.push(result.comment);paint();state.draft='';input.value='';checkTopicMirror(result);status.textContent=result.pending?'원본 저장 완료 · 노션 연동 대기 중':'댓글이 등록되었습니다.';
+      comments.push(result.comment);paint();state.draft='';input.value='';status.textContent='댓글이 등록되었습니다.';
     }catch(e){status.textContent=e.message+' 저장되었을 수 있으니 새로고침으로 목록을 확인한 후 다시 등록해 주세요.';}
     finally{state.pending=false;sync();if(!section.isConnected)state.onFinish();}
   });
@@ -1484,8 +1463,7 @@ class ReadersTopics extends HTMLElement {
       const currentUser = localStorage.getItem("readers_user_id");
       const isAuthor = currentUser && (
         String(currentUser).trim().toLowerCase() === String(writerText).trim().toLowerCase() ||
-        String(currentUser).trim() === 'admin' ||
-        String(currentUser).trim() === '관리자'
+        window.readersAccess.admin
       );
 
       root.innerHTML = `
@@ -1605,7 +1583,7 @@ class ReadersTopics extends HTMLElement {
 
       if (deleteBtn) {
         deleteBtn.addEventListener("click", async () => {
-          if (deleteBtn.disabled || !confirm("삭제하시겠습니까?")) return;
+          if (!await window.readersAccess.verify() || deleteBtn.disabled || !confirm("삭제하시겠습니까?")) return;
           deleteBtn.disabled = true;
           try {
             const res = await fetch('/api/topic-write', {
@@ -1628,7 +1606,7 @@ class ReadersTopics extends HTMLElement {
             if (!res.ok) throw new Error("HTTP " + res.status);
             const result = await res.json();
             if (!result.success) throw new Error(result.error || "토픽 삭제에 실패했습니다.");
-            checkTopicMirror(result);
+            
             topicsData = topicsData.filter(t => t['Topic ID'] !== item['Topic ID']);
             localStorage.setItem(CACHE_KEY, JSON.stringify(topicsData.map(({Topic,Review,URL,files,version,...summary}) => summary)));
             window.dispatchEvent(new CustomEvent("readers-topic-deleted", { detail: item }));

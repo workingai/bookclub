@@ -9,20 +9,61 @@
   const safeReturn=value=>typeof value==='string'&&/^\/topics\/(?:2026-(?:10|11)\/(?:index\.html)?|bookclub-2026-10\.pdf)$/.test(value)?value:null;
   const params=new URLSearchParams(location.search),returnTo=safeReturn(params.get('returnTo'));
   const ready=fetch('/api/session',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(data=>{
-    setUser(data.user);if(user)window.dispatchEvent(new CustomEvent('readers-login',{detail:user}));return user;
+    state=data;setUser(data.user);if(user)window.dispatchEvent(new CustomEvent('readers-login',{detail:user}));return user;
   }).catch(()=>null);
+  let state={},busy=false;
+  async function verify(profile=false){
+    if(!user||busy)return false;
+    if(state.write&&!profile)return true;
+    busy=true;
+    const dialog=document.createElement('dialog');
+    dialog.style.cssText='width:min(390px,92vw);max-height:90dvh;margin:auto;padding:26px;border:1px solid #d8dfd5;border-radius:16px;background:#fffdf6;color:#243c33;box-sizing:border-box;box-shadow:0 14px 55px #13282030;font:15px/1.55 sans-serif';
+    const setup=state.setup;
+    dialog.innerHTML=`<style>.member-check input:not([type=checkbox]){display:block;width:100%;box-sizing:border-box;padding:10px;margin:4px 0 12px;background:white;border:1px solid #c6d2cc;border-radius:7px;font-size:16px}.member-check button{border:none;border-radius:7px;padding:10px 16px;font:inherit;cursor:pointer}</style>
+    <form class="member-check"><h2 style="margin:0;font: bold 23px serif">${setup?'첫 글쓰기 준비':profile?'회원 정보 수정':'글쓰기 PIN 확인'}</h2>
+    <p><strong></strong> 님, ${setup?'관리자에게 받은 개인 등록 코드로 한 번만 PIN을 설정해 주세요.':profile?'등록된 PIN을 입력해 전화번호를 변경하세요.':'등록한 PIN을 입력해 주세요.'}</p>
+    ${setup?'<label>개인 등록 코드<input name="code" autocomplete="one-time-code" required></label>':''}
+    <label>${setup?'새 ':''}PIN · 숫자 6자리<input name="pin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="${setup?'new':'current'}-password" required></label>
+    ${setup?'<label>PIN 다시 입력<input name="confirm" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" required></label>':''}
+    ${setup||profile?'<label>전화번호 (선택)<input name="phone" type="tel" autocomplete="tel" placeholder="010-0000-0000"></label><small>입력하면 북클럽 노션 회원 명부에 저장됩니다.</small>':''}
+    ${profile&&!setup?'<br><label><input type="checkbox" name="clearPhone"> 기존 전화번호 삭제</label>':''}
+    <p role="alert" style="color:#a13520"></p><div style="display:flex;justify-content:end;gap:8px"><button type="button">취소</button><button style="background:#285c49;color:white">${setup?'등록하고 계속':profile?'저장':'확인'}</button></div></form>`;
+    document.body.append(dialog);
+    dialog.querySelector('strong').textContent=user;
+    const form=dialog.querySelector('form'),buttons=form.querySelectorAll('button'),message=form.querySelector('[role=alert]');
+    const owner=user;
+    return new Promise(resolve=>{
+      dialog.onclose=()=>{busy=false;dialog.remove();resolve(dialog.returnValue==='ok');};
+      buttons[0].onclick=()=>dialog.close();
+      dialog.oncancel=e=>{if(buttons[1].disabled)e.preventDefault();};
+      form.onsubmit=async e=>{
+        e.preventDefault();
+        if(buttons[1].disabled)return;
+        buttons.forEach(b=>b.disabled=true);
+        message.textContent='확인 중…';
+        try{
+          const r=await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...Object.fromEntries(new FormData(form)),id:owner,action:'verify',profile})});
+          const data=await r.json();
+          if(!r.ok||!data.write||data.user!==user)throw Error(data.error||'다시 로그인해 주세요.');
+          state=data;dialog.close('ok');
+        }catch(err){message.textContent=err.message;buttons.forEach(b=>b.disabled=false);}
+      };
+      dialog.showModal();
+    });
+  }
   window.readersAccess={
+    verify,get admin(){return !!state.admin;},
     ready,get user(){return user;},
     require(action){if(user)return true;pending=action||null;openLogin();return false;},
     async login(id,signup,code){
       const response=await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,signup,code})});
       const data=await response.json();if(!response.ok||!data.success)throw Error(data.error||'로그인에 실패했습니다.');
-      setUser(data.user);return data.user;
+      state=data;setUser(data.user);return data.user;
     },
     resume(){if(returnTo){location.assign(returnTo);return;}const action=pending;pending=null;if(action)action();},
     async logout(){
       const response=await fetch('/api/session',{method:'DELETE'});if(!response.ok)throw Error('로그아웃에 실패했습니다. 다시 시도해 주세요.');
-      setUser(null);pending=null;
+      state={};setUser(null);pending=null;
     }
   };
   // Covers links in the main document and custom-element shadow roots, including maps and files.
@@ -37,7 +78,7 @@
   window.addEventListener('storage',async event=>{
     if(event.key!=='readers_user_id')return;
     const data=await fetch('/api/session',{cache:'no-store'}).then(r=>r.json()).catch(()=>({}));
-    user=data.user||null;clearCache();window.dispatchEvent(new CustomEvent(user?'readers-login':'readers-logout',{detail:user}));
+    state=data;user=data.user||null;clearCache();window.dispatchEvent(new CustomEvent(user?'readers-login':'readers-logout',{detail:user}));
   });
   window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
   document.addEventListener('DOMContentLoaded',()=>{ready.then(()=>{if(params.get('login')==='1'){if(user&&returnTo)location.assign(returnTo);else if(!user)openLogin();}});});

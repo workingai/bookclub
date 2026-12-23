@@ -124,13 +124,14 @@ function start(){
         const a=el('a',f.name);a.href=f.url;a.target='_blank';a.rel='noopener noreferrer';panel.append(a);
       }
       if(r.owner)panel.append(button('수정',()=>location.assign(postUrl(id)+'&edit=1')),button('삭제',async e=>{
-        if(!confirm('이 글을 노션 휴지통으로 옮길까요?'))return;
+        if(!await access.verify()||!confirm('이 글을 노션 휴지통으로 옮길까요?'))return;
         const b=e.currentTarget;b.disabled=true;
         try{await api('',{action:'delete',id});location.replace(board);}catch(err){alert(err.message);b.disabled=false;}
       }));
     }catch(e){if(!panel.hidden&&token===panel.firstChild)open(e.message);}
   }
-  function edit(r){
+  async function edit(r){
+    if(!await access.verify()){location.replace(board);return;}
     open(r.id?'글 수정':'취향 나누기');
     const form=el('form');
     panel.classList.add('notebook');
