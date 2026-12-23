@@ -1064,13 +1064,11 @@ class ReadersTopics extends HTMLElement {
           from { opacity: 0; transform: translateY(6px); }
           to { opacity: 1; transform: translateY(0); }
         }
-        .detail-top-nav {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 24px;
-          padding-bottom: 16px;
-          border-bottom: 1px solid #F3F4F6;
+        .detail-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:baseline}
+        .detail-heading .topic-date{font-size:14px;color:#657166;text-align:right}
+        @media(max-width:580px){
+          .detail-heading .topic-date{font-size:12px}
+          .detail-heading .date-label{display:none}
         }
         .back-btn {
           display: inline-flex;
@@ -1261,7 +1259,9 @@ class ReadersTopics extends HTMLElement {
         @media(max-width:700px){.topic-list.cards{grid-auto-columns:calc((100% - 14px)/2)}}
         @media(max-width:510px){.topic-list.cards{grid-auto-columns:87%}.rail-controls button{padding:7px 9px;font-size:12px}.topic-month-toolbar{gap:6px}.topic-month-select{font-size:13px;padding:8px}}
         :host([reader]){--edge:clamp(18px,3vw,46px);color:#29382e}
-        :host([reader]) .topic-detail-view{padding:26px var(--edge);border-radius:12px;border:1px solid #ded5bf;background:#fffdf4;box-shadow:0 3px #eee8d7,0 4px #d4ccba,0 7px #fdf9ec,0 8px #d4ccba,0 14px 40px #533d2017}
+        :host([reader]) .topic-detail-view{padding:30px var(--edge);border-radius:0;border:0;background:#fffdf4;box-shadow:0 4px 12px #533d2010}
+        :host([reader]) :is(.detail-content-box > :not(.pages),.detail-footer,.reviews){max-width:1124px;margin-inline:auto}
+        :host([reader]) .reviews{padding-inline:var(--edge)}
         :host([reader]) .detail-title{font:700 clamp(24px,3vw,34px)/1.45 'Gowun Batang',serif;border:0;padding:0}
         :host([reader]) .detail-content-box{padding:22px 0 0}
         .pages{margin:0 calc(-1 * var(--edge));border-block:1px solid #e5decd}
@@ -1548,19 +1548,15 @@ class ReadersTopics extends HTMLElement {
 
       root.innerHTML = `
         <div class="topic-detail-view">
-          <div class="detail-top-nav">
-            <button type="button" class="back-btn" id="detail-back-btn-top">
-              ← 목록으로 돌아가기
-            </button>
-            ${dateText ? `<div class="topic-date">등록일: ${dateText}</div>` : ''}
-          </div>
-
           <div class="detail-meta-bar">
             <span class="detail-badge"></span>
             <span class="detail-writer-info">등록자: <strong></strong> 님</span>
           </div>
 
-          <h2 class="detail-title"></h2>
+          <div class="detail-heading">
+            <h2 class="detail-title"></h2>
+            <div class="topic-date"></div>
+          </div>
 
           <div class="detail-content-box">
             <div class="pages">
@@ -1611,6 +1607,13 @@ class ReadersTopics extends HTMLElement {
         link.style.textDecoration = "underline";
         bookBadge.replaceChildren(link);
       }
+      const stamp=root.querySelector('.detail-heading .topic-date');
+      if(dateText){
+        const label=document.createElement('span');
+        label.className='date-label';label.textContent='등록일 ';
+        stamp.append(label,dateText);
+        stamp.setAttribute('aria-label','등록일 '+dateText);
+      }else stamp.remove();
       const reviewBody = root.querySelector(".detail-review");
       reviewBody.textContent = String(item.Review ?? "").trim() ? item.Review : "등록된 리뷰가 없습니다.";
       reviewBody.classList.toggle("is-empty", !String(item.Review ?? "").trim());
@@ -1639,7 +1642,7 @@ class ReadersTopics extends HTMLElement {
         box.append(group);
       }
       mountTopicComments(box,item);
-      const backBtnTop = root.querySelector("#detail-back-btn-top");
+
       const backBtnBottom = root.querySelector("#detail-back-btn-bottom");
       const editBtn = root.querySelector("#detail-edit-btn");
       const deleteBtn = root.querySelector("#detail-delete-btn");
@@ -1650,7 +1653,7 @@ class ReadersTopics extends HTMLElement {
         location.assign(listURL);
       };
 
-      if (backBtnTop) backBtnTop.addEventListener("click", handleBack);
+
       if (backBtnBottom) backBtnBottom.addEventListener("click", handleBack);
 
       if (editBtn) {
