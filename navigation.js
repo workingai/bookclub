@@ -1245,7 +1245,7 @@ class ReadersTopics extends HTMLElement {
         }
         .topic-list.cards{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 56px)/5);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:5px 0 10px}
         .cards::-webkit-scrollbar{display:none}
-        .cards .topic-item{scroll-snap-align:start;min-width:0;display:flex;flex-direction:column;align-items:stretch;padding:20px 17px;gap:17px}
+        .cards .topic-item{color:inherit;text-decoration:none;scroll-snap-align:start;min-width:0;display:flex;flex-direction:column;align-items:stretch;padding:20px 17px;gap:17px}
         .cards .topic-item:focus-visible{outline:2px solid #285d4b;outline-offset:-3px}
         .cards .book-badge{align-self:flex-start;box-sizing:border-box;max-width:100%;min-width:0;padding:5px 10px}
         .cards .topic-main{gap:10px}
@@ -1423,10 +1423,9 @@ class ReadersTopics extends HTMLElement {
         const writerText = item.ID || item.id || item.Writer || item.writer || '익명';
         const dateText = formatDate(item.Date || item.date);
 
-        const row = document.createElement("div");
+        const row = document.createElement("a");
         row.className = "topic-item";
-        row.setAttribute("role", "button");
-        row.setAttribute("tabindex", "0");
+        row.href = detailURL(item['Topic ID']);
         row.title = "클릭하여 내용 보기";
         row.innerHTML = `
           <div class="book-badge"></div>
@@ -1469,16 +1468,6 @@ class ReadersTopics extends HTMLElement {
           });
         }
 
-        row.addEventListener("click", () => {
-          renderDetail(item);
-        });
-        row.addEventListener("keydown", (e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            renderDetail(item);
-          }
-        });
-
         container.appendChild(row);
       });
       if(visibleTopics.length<2)return;
@@ -1508,8 +1497,9 @@ class ReadersTopics extends HTMLElement {
       toggle.onclick=()=>{running=!running;sync();};
       container.onmouseenter=()=>hover=true;
       container.onmouseleave=()=>hover=false;
-      container.ontouchstart=()=>touch=true;
-      container.ontouchend=container.ontouchcancel=()=>touch=false;
+      container.ontouchstart=()=>{touch=true;};
+      // Returning false from ontouchend cancels the tap that follows.
+      container.ontouchend=container.ontouchcancel=()=>{touch=false;};
       const timer=visibleTopics.length>5?setInterval(()=>{
         if(!running||controls.hidden||hover||touch||document.hidden||container.matches(':focus-within'))return;
         const box=container.getBoundingClientRect();
