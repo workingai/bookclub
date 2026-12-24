@@ -117,6 +117,7 @@ async function setupTopicEditor(form) {
       for(const [name,key] of Object.entries({book:'Book',title:'Subject',url:'URL',review:'Review',topic:'Topic'})){
         fields.namedItem(name).value=original[key]??'';
       }
+      if(original.ID.toLowerCase()!==user.toLowerCase()&&!await access.verify(false,true))return;
       links.open=Boolean(original.URL);
       document.querySelector('.back').href='/topic.html?id='+encodeURIComponent(editId);
     }catch{status.textContent='글을 불러오지 못했습니다. 새로고침해 주세요.';return;}
@@ -630,7 +631,7 @@ class ReadersNav extends HTMLElement {
     record.onchange=fillMeeting;
     shadow.getElementById('admin-modal-close-btn').onclick=()=>{adminModal.style.display='none';};
     window.addEventListener('open-admin-modal',async()=>{
-        if(!await window.readersAccess.verify())return;
+        if(!await window.readersAccess.verify(false,true))return;
       if(busy||!window.readersAccess.admin)return;
       adminModal.style.display='flex';
       adminModal.firstElementChild.scrollTop=0;
@@ -1783,7 +1784,7 @@ class ReadersTopics extends HTMLElement {
 
       if (deleteBtn) {
         deleteBtn.addEventListener("click", async () => {
-          if (!await window.readersAccess.verify() || deleteBtn.disabled || !confirm("삭제하시겠습니까?")) return;
+          if (!await window.readersAccess.verify(false,currentUser.toLowerCase()!==String(writerText).toLowerCase()) || deleteBtn.disabled || !confirm("삭제하시겠습니까?")) return;
           deleteBtn.disabled = true;
           try {
             const res = await fetch('/api/topic-write', {

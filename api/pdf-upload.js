@@ -7,7 +7,7 @@ module.exports=async(req,res)=>{
   const fail=(code,error)=>res.status(code).json({error});
   if(req.method!=='POST')return res.status(405).end();
   const auth=session(req);
-  const user=auth?.write?auth?.user:null;
+  const user=sameOrigin(req)&&await require('../lib/board-member').boardMember(auth);
   if(!user||!sameOrigin(req))return fail(403,'다시 로그인해 주세요.');
   if(req.body?.photo){
     const {name,data}=req.body.photo;

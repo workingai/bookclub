@@ -31,7 +31,7 @@ module.exports=async(req,res)=>{
   noStore(res);
   if(req.query?.share&&['GET','HEAD'].includes(req.method))return preview(req,res);
   const auth=session(req);
-  const user=auth?.write||req.method==='GET'?auth?.user:null;
+  const user=req.method==='GET'?auth?.user:sameOrigin(req)&&await require('../lib/board-member').boardMember(auth);
   const fail=(n,error)=>res.status(n).json({error});
   const get=req.method==='GET';
   if(!get&&req.method!=='POST')return res.status(405).end();

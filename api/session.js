@@ -36,7 +36,7 @@ module.exports=async(req,res)=>{
     const admin=role==='관리자';
     // Only members can be reset by unchecking PIN registration in Notion.
     const reset=!admin&&p['PIN 등록']?.checkbox===false&&!!rich(p.인증값);
-    const stored=reset?'':rich(p.인증값);
+    const stored=require('../lib/board-member').enrolled(p)?rich(p.인증값):'';
     const result={success:true,user,admin,setup:!stored,write:!!(get&&current.write&&stored&&current.admin===admin)};
     const unlocked=!!(stored&&current?.write&&current.profileKey===stored.split('.')[0]&&current.profileUntil>Date.now()&&current.admin===admin);
     const profile=()=>({hasPhone:!!p.전화번호?.phone_number,unlocked,
