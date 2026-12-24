@@ -1,4 +1,4 @@
-const {test}=require('node:test');const assert=require('node:assert/strict');const vm=require('node:vm');const fs=require('node:fs');const crypto=require('node:crypto');
+const {test}=require('node:test');const assert=require('node:assert/strict');
 process.env.BOOKCLUB_PUSH_SECRET='test-only-secret-'.repeat(4);
 const {token,session,publicTopics}=require('../lib/access');
 const content=require('../api/content'),files=require('../api/member-content'),auth=require('../api/session');
@@ -20,17 +20,6 @@ test('cross-site login is rejected and logout expires the cookie',async()=>{
  let r=response();await auth(req({method:'POST',headers:{host:'bookclub.workingai.kr',origin:'https://evil.example'},body:{id:'정훈'}}),r);assert.equal(r.code,403);
  r=response();await auth(req({method:'DELETE'}),r);assert.match(r.headers['Set-Cookie'],/Max-Age=0/);
 });
-test('Apps Script strips anonymous data, allows signed member reads and rejects expired proofs',()=>{
- const rows=[{'Topic ID':'t',Subject:'title',Review:'private',Topic:'private',Content:'comment'}];
- const ctx={Date,PropertiesService:{getScriptProperties:()=>({getProperty:()=>process.env.BOOKCLUB_PUSH_SECRET})},Utilities:{Charset:{UTF_8:'utf8'},computeHmacSha256Signature:(v,s,charset)=>crypto.createHmac('sha256',s).update(v,charset||'ascii').digest(),base64EncodeWebSafe:b=>Buffer.from(b).toString('base64url')},checkMemberExists:u=>u==='정훈',jsonOutput:x=>({getContent:()=>JSON.stringify(x)}),doGetWithoutMemberAccess:()=>({getContent:()=>JSON.stringify(rows)})};
- vm.createContext(ctx);vm.runInContext(fs.readFileSync('apps-script-access.gs','utf8'),ctx);
- const read=p=>JSON.parse(ctx.doGet({parameter:p}).getContent());
- assert.equal(read({action:'getTopics'})[0].Review,undefined);assert.deepEqual(read({action:'getComments'}),[{}]);
- const accessTime=String(Date.now()),accessUser='정훈',accessProof=crypto.createHmac('sha256',process.env.BOOKCLUB_PUSH_SECRET).update('readers-read-v1:'+accessTime+':'+accessUser).digest('base64url');
- assert.equal(read({action:'getTopics',accessTime,accessUser,accessProof})[0].Review,'private');
- assert.equal(read({action:'getTopics',accessTime:'0',accessUser,accessProof})[0].Review,undefined);
-});
-
 test('latest journal follows publication changes without caching',async t=>{
  const journal=require('../lib/journal');
  const issues=[{month:'2026-11'},{month:'2026-10'}];

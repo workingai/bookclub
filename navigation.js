@@ -1598,7 +1598,7 @@ class ReadersTopics extends HTMLElement {
         </div>
       `;
 
-      // Render sheet values as text and preserve the body\'s line breaks.
+      // Render post values as text and preserve the body\'s line breaks.
       const bookBadge = root.querySelector(".detail-badge");
       bookBadge.textContent = bookText;
       const bookURL = topicLinkURL(item.URL);
@@ -1716,7 +1716,7 @@ class ReadersTopics extends HTMLElement {
           // Reversing the array places the latest registered topics at the top
           data.reverse();
 
-          // A successful sheet response takes precedence over stale local edits.
+          // A successful server response takes precedence over stale local edits.
           const processed = data;
           const hasUpdates = JSON.stringify(processed) !== JSON.stringify(topicsData);
           if (hasUpdates || !root.querySelector(".topic-item, .topic-detail-view")) {
