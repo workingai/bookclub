@@ -929,12 +929,23 @@ class ReadersTopics extends HTMLElement {
           font-family: 'Noto Sans KR', sans-serif;
         }
         .topic-month-toolbar {
-          display: flex;
-          align-items: center;
-          justify-content: flex-end;
-          flex-wrap: wrap;
-          gap: 10px;
-          margin-bottom: 18px;
+          display:grid;
+          grid-template-columns:minmax(0,1fr) auto auto;
+          align-items:end;
+          gap:12px;
+          margin-bottom:18px;
+        }
+        .topic-month-toolbar slot{display:block;min-width:0}
+        .topic-month-select{grid-column:3;grid-row:1;justify-self:end}
+        @media(max-width:960px){
+          .topic-month-toolbar{grid-template-columns:minmax(0,1fr) auto}
+          .topic-month-select{grid-column:2}
+          .topic-month-toolbar .rail-controls{grid-column:1/-1;grid-row:2}
+        }
+        @media(max-width:600px){
+          .topic-month-toolbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center}
+          .topic-month-toolbar slot{flex-basis:100%}
+          .topic-month-select{margin-left:auto}
         }
         .topic-month-select {
           box-sizing: border-box;
@@ -1290,6 +1301,7 @@ class ReadersTopics extends HTMLElement {
         @media(max-width:650px){.reviews a{grid-template-columns:minmax(0,1fr) auto;gap:7px}.reviews strong{grid-row:2;grid-column:1/-1}.reviews small{max-width:130px}}
       </style>
       <div id="topics-root">
+        <slot name="intro"></slot>
         <div id="topics-container" class="topic-list">
           <div style="text-align: center; color: oklch(0.5 0.02 60); font-size: 14px; padding: 40px 0;">토픽 목록을 불러오는 중입니다...</div>
         </div>
@@ -1392,6 +1404,7 @@ class ReadersTopics extends HTMLElement {
       currentDetailItem = null;
 
       root.innerHTML = `<div class="topic-month-toolbar">
+        <slot name="intro"></slot>
         <select class="topic-month-select" aria-label="토픽 월 선택"></select>
       </div><div id="topics-container" class="topic-list"></div>`;
       const monthSelect = root.querySelector('.topic-month-select');
@@ -1474,7 +1487,7 @@ class ReadersTopics extends HTMLElement {
       const controls=document.createElement('div');
       controls.className='rail-controls';
       controls.innerHTML='<button aria-label="이전 토픽">←</button><button>자동 넘김 정지</button><button aria-label="다음 토픽">→</button>';
-      root.querySelector('.topic-month-toolbar').prepend(controls);
+      monthSelect.before(controls);
       const [prev,toggle,next]=controls.children;
       const reduced=matchMedia('(prefers-reduced-motion: reduce)');
       let running=visibleTopics.length>5&&!reduced.matches,hover=false,touch=false;

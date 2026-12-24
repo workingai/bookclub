@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="/icons/bookclub-192.png">
 <script src="./access.js?v=7" defer></script>
 <script defer src="/photos.js?v=3"></script>
-<script defer src="/navigation.js?v=56"></script>
+<script defer src="/navigation.js?v=57"></script>
 <link rel="stylesheet" href="/discover.css?v=6">
 <script src="/discover.js?v=12" defer></script>
 </head>
@@ -212,9 +212,9 @@
     <div style="max-width:1200px;margin:0 auto;">
       <div style="font-size:19px;font-weight:700;letter-spacing:0.05em;color:#2A6B52;font-style:italic;margin-bottom:12px;font-family:'Fredoka', sans-serif;">Topic</div>
       <div style="font-family:'Noto Serif KR',serif;font-size:30px;font-weight:700;margin-bottom:12px;color:#1A1A1A;">함께 나누고 싶은 이야기들..</div>
-      <div style="font-size:15px;line-height:1.6;color:oklch(0.45 0.02 60);margin-bottom:28px;max-width:680px;">한 달간 읽은 책이나 기타 작품에 대한 간단한 소감과 함께 이야기 나누고 싶은 부분을 적어 주세요.<br>마음에 남은 장면이나 문장, 함께 생각해 보고 싶은 질문도 자유롭게 나눠 주세요.</div>
-      
-      <readers-topics></readers-topics>
+      <readers-topics>
+        <div slot="intro" style="font-size:15px;line-height:1.6;color:oklch(0.45 0.02 60);max-width:680px;">한 달간 읽은 책이나 기타 작품에 대한 간단한 소감과 함께 이야기 나누고 싶은 부분을 적어 주세요.<br>마음에 남은 장면이나 문장, 함께 생각해 보고 싶은 질문도 자유롭게 나눠 주세요.</div>
+      </readers-topics>
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;text-align:left;margin-top:28px;">
         <a href="/topic-write.html" style="display:inline-block;background:#2A6B52;color:white;padding:16px 36px;border-radius:8px;font-weight:700;font-size:16px;text-decoration:none;transition:background 0.2s ease;box-shadow:0 10px 20px -5px rgba(42, 107, 82, 0.3);">Topic 등록하기 →</a>
         <button type="button" data-topic-pdf-view="true" aria-label="선택한 월의 토픽 웹진 보기" title="선택한 월의 토픽 웹진 보기" style="cursor:pointer;font-family:inherit;display:inline-block;box-sizing:border-box;border-radius:8px;text-decoration:none;border:1.5px solid #2A6B52;background:white;color:#2A6B52;padding:16px 36px;font-weight:700;font-size:16px;">토픽 보기</button>
