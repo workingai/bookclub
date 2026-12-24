@@ -176,6 +176,99 @@ async function setupTopicEditor(form) {
 const editor=document.getElementById('topic-editor');
 if(editor)setupTopicEditor(editor);
 
+// Only acknowledge a comment after its row enters the reading area.
+const seenActivity=new Set();
+function viewed(post,comment=''){
+  seenActivity.add(JSON.stringify([post,comment]));
+  window.dispatchEvent(new Event('club-viewed'));
+}
+function watchComment(row,post,id){
+  if(!id)return;
+  if(new URLSearchParams(location.search).get('comment')===id&&!window.clubCommentLocated){
+    window.clubCommentLocated=true;
+    requestAnimationFrame(()=>row.scrollIntoView({block:'center'}));
+  }
+  const observer=new IntersectionObserver(entries=>{
+    if(entries.some(e=>e.isIntersecting)&&row.isConnected&&!document.hidden){
+      observer.disconnect();viewed(post,id);
+    }
+  },{rootMargin:'-76px 0px -8% 0px'});
+  observer.observe(row);
+}
+window.clubActivity={viewed,watchComment};
+function mountBell(root){
+  const bell=root.querySelector('#club-bell'),badge=bell.querySelector('b'),menu=root.querySelector('#activity-menu'),list=menu.querySelector('div');
+  let owner,events=[],busy=false,sending=false,timer,error=false;
+  const pending=new Set();
+  function close(){
+    menu.hidden=true;bell.setAttribute('aria-expanded','false');
+  }
+  function draw(){
+    events=events.filter(e=>{
+      if(!seenActivity.has(JSON.stringify([e.post,e.comment||''])))return true;
+      pending.add(e.key);return false;
+    });
+    if(pending.size&&!sending){clearTimeout(timer);timer=setTimeout(save,350);}
+    badge.textContent=events.length>99?'99+':String(events.length);
+    bell.setAttribute('aria-label','읽지 않은 알림 '+events.length+'개');
+    list.replaceChildren();
+    if(!events.length)list.textContent=error?'알림을 불러오지 못했습니다.':busy?'불러오는 중…':'새 알림이 없습니다.';
+    for(const e of events){
+      const link=document.createElement('a'),meta=document.createElement('small'),title=document.createElement('strong');
+      const discovery=e.post.startsWith('discover:');
+      link.href=(discovery?'/discover.html?id=':'/topic.html?id=')+encodeURIComponent(discovery?e.post.slice(9):e.post)+(e.comment?'&comment='+encodeURIComponent(e.comment):'');
+      meta.textContent=(discovery?'취향의 발견':'Topic')+' · '+(e.comment?'댓글':'새 글')+' · '+e.author+' · '+new Date(e.time).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+      title.textContent=e.title;link.append(meta,title);
+      if(e.excerpt){const p=document.createElement('span');p.textContent=e.excerpt;link.append(p);}
+      list.append(link);
+    }
+  }
+  async function save(){
+    if(!owner||sending||!pending.size||owner!==window.readersAccess.user)return;
+    const keys=[...pending].slice(0,100),user=owner;
+    sending=true;
+    try{
+      const r=await fetch('/api/activity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({keys,user}),keepalive:true});
+      if(r.ok&&owner===user)keys.forEach(k=>pending.delete(k));
+    }catch{}finally{
+      sending=false;
+      if(pending.size&&owner)timer=setTimeout(save,5000);
+    }
+  }
+  async function refresh(){
+    if(!owner||busy||document.hidden)return;
+    const user=owner;busy=true;
+    try{
+      const r=await fetch('/api/activity',{cache:'no-store'});
+      if(!r.ok)throw Error();
+      const data=await r.json();
+      if(user===owner&&data.user===user){events=data.events;error=false;}
+    }catch{error=true;}finally{busy=false;draw();}
+  }
+  bell.onclick=()=>{
+    if(!menu.hidden)return close();
+    menu.hidden=false;bell.setAttribute('aria-expanded','true');
+    root.getElementById('mobile-menu').classList.remove('active');
+    root.getElementById('hamburger-btn').classList.remove('active');
+    refresh();draw();
+  };
+  root.getElementById('hamburger-btn').addEventListener('click',close);
+  document.addEventListener('click',e=>{if(!e.composedPath().includes(bell)&&!e.composedPath().includes(menu))close();});
+  root.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){close();bell.focus();}});
+  function sync(){
+    const user=window.readersAccess.user;
+    if(owner===user)return;
+    if(owner)seenActivity.clear();
+    owner=user;close();pending.clear();clearTimeout(timer);events=[];bell.hidden=!owner;draw();refresh();
+  }
+  window.readersAccess.ready.then(sync);
+  window.addEventListener('readers-login',sync);
+  window.addEventListener('readers-logout',sync);
+  window.addEventListener('club-viewed',draw);
+  window.addEventListener('pagehide',save);
+  document.addEventListener('visibilitychange',()=>document.hidden?save():refresh());
+  setInterval(refresh,60000);
+}
 class ReadersNav extends HTMLElement {
   connectedCallback() {
     // Check if we are on the index page
@@ -207,6 +300,10 @@ class ReadersNav extends HTMLElement {
             </div>
           </div>
 
+          <button id="club-bell" hidden type="button" aria-label="알림" aria-expanded="false" aria-controls="activity-menu">
+            <svg width="23" height="24" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v2m-8 14h16l-2-3V10a6 6 0 0 0-12 0v5zM10.5 21q1.5 2 3 0"/></svg><b>0</b>
+          </button>
+          <section id="activity-menu" hidden aria-label="최근 알림"><header>최근 알림 <small>지난 7일</small></header><div></div></section>
           <button id="hamburger-btn" class="hamburger-btn">
             <span></span>
             <span></span>
@@ -323,6 +420,18 @@ class ReadersNav extends HTMLElement {
         font-weight: 500;
         color: oklch(0.4 0.02 60);
       }
+      #club-bell{position:relative;display:grid;place-items:center;width:38px;height:38px;flex:none;background:#f1f1ee;border:none;border-radius:12px;color:#17241e;cursor:pointer;margin:-4px 0}
+      #club-bell[hidden],#activity-menu[hidden]{display:none}
+      #club-bell b{position:absolute;top:-9px;left:50%;transform:translateX(-50%);min-width:19px;padding:0 4px;box-sizing:border-box;font:bold 12px/19px system-ui;color:white;background:#0878ed;border-radius:20px}
+      #activity-menu{position:absolute;right:max(12px,calc((100vw - 1200px)/2));top:calc(100% - 4px);width:min(375px,calc(100vw - 24px));box-sizing:border-box;border:1px solid #deded5;border-radius:15px;background:#fffef9;color:#27382e;box-shadow:0 12px 38px #28362822;font:14px/1.6 system-ui;overflow:hidden}
+      #activity-menu header{padding:16px 18px 0;font-size:18px;font-weight:700}
+      #activity-menu small{color:#547161;font:12px/1.6 system-ui}
+      #activity-menu div{max-height:min(58vh,470px);overflow:auto;overscroll-behavior:contain;padding:12px 18px}
+      #activity-menu a{display:grid;gap:3px;color:inherit;text-decoration:none;padding:12px 0;border-top:1px solid #e3e6de;overflow-wrap:anywhere}
+      #activity-menu a:hover strong{text-decoration:underline}
+      #activity-menu span{color:#555}
+      @media(min-width:921px){.nav-links{margin-left:auto;margin-right:24px;gap:clamp(12px,2vw,30px)}}
+      @media(max-width:920px){#club-bell{margin-left:auto;margin-right:20px}}
       .hamburger-btn {
         display: none;
         flex-direction: column;
@@ -391,6 +500,7 @@ class ReadersNav extends HTMLElement {
     `;
     shadow.appendChild(style);
 
+    mountBell(shadow);
     const authContainer = shadow.getElementById("auth-container");
     const loginModal = shadow.getElementById("login-modal");
     const closeBtn = shadow.getElementById("modal-close-btn");
@@ -828,7 +938,7 @@ function mountTopicComments(container, topic) {
     topicCommentCounts.set(topicId, {count: comments.length});
     list.replaceChildren();section.querySelector('.count').textContent='('+comments.length+')';
     if(!comments.length) list.textContent='아직 댓글이 없습니다. 첫 생각을 나눠 주세요.';
-    comments.forEach(c=>{const article=document.createElement('article');article.className='comment-entry';const meta=document.createElement('div');meta.className='comment-meta';meta.textContent=c.AuthorID+' · '+c.CreatedAt;const body=document.createElement('div');body.className='comment-body';body.textContent=c.Content;article.append(meta,body);list.append(article);
+    comments.forEach(c=>{const article=document.createElement('article');article.className='comment-entry';const meta=document.createElement('div');meta.className='comment-meta';meta.textContent=c.AuthorID+' · '+c.CreatedAt;const body=document.createElement('div');body.className='comment-body';body.textContent=c.Content;article.append(meta,body);list.append(article);watchComment(article,topicId,c['Comment ID']);
       if(c.AuthorID!==window.readersAccess.user||!c['Comment ID'])return;
       const controls=document.createElement('div');
       article.append(controls);
@@ -1649,6 +1759,7 @@ class ReadersTopics extends HTMLElement {
         }
         box.append(group);
       }
+      viewed(item['Topic ID']);
       mountTopicComments(box,item);
 
       const backBtnBottom = root.querySelector("#detail-back-btn-bottom");

@@ -191,6 +191,7 @@ function start(){
       if(r.sharePath)shareButton(r);
       panel.append(el('small',[r.category,r.author,r.date].filter(Boolean).join(' · ')));
       diary(r);
+      window.clubActivity?.viewed('discover:'+r.id);
       if(r.owner)panel.append(button('수정',()=>location.assign(postUrl(id)+'&edit=1')),button('삭제',async e=>{
         if(!await access.verify()||!confirm('이 글을 노션 휴지통으로 옮길까요?'))return;
         const b=e.currentTarget;b.disabled=true;
@@ -220,7 +221,7 @@ function start(){
         const row=el('article');
         row.append(el('strong',c.AuthorID),el('time',c.CreatedAt.slice(0,16)),el('p',c.Content));
         if(c.AuthorID===access.user)row.append(button('수정',()=>reset(c)),button('삭제',()=>submit(c)));
-        list.append(row);
+        list.append(row);window.clubActivity?.watchComment(row,'discover:'+post,c['Comment ID']);
       }
     }
     async function submit(remove){
