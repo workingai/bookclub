@@ -66,8 +66,8 @@
     verify,get admin(){return !!state.admin;},
     ready,get user(){return user;},
     require(action){if(user)return true;pending=action||null;openLogin();return false;},
-    async login(id,signup,code){
-      const response=await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,signup,code})});
+    async login(id,signup,code,pin){
+      const response=await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,signup,code,pin})});
       const data=await response.json();if(!response.ok||!data.success)throw Error(data.error||'로그인에 실패했습니다.');
       state=data;setUser(data.user);return data.user;
     },

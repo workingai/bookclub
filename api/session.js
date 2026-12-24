@@ -43,16 +43,19 @@ module.exports=async(req,res)=>{
       ...(unlocked?{remaining:current.profileUntil-Date.now(),phone:p.전화번호?.phone_number||''}:{})});
     if(get&&req.query?.profile==='1')result.profile=profile();
     if(update&&!unlocked)return fail(403,'PIN 확인 시간이 지났습니다. 다시 확인해 주세요.');
-    if(verify||update){
+    const login=!get&&!verify&&!update;
+    if(login&&!stored&&data.pin)return fail(400,'아직 비밀번호가 없습니다. 비밀번호를 비우고 로그인한 뒤 첫 글 작성 시 설정해 주세요.');
+    if(login&&stored&&!data.pin)return fail(400,'비밀번호를 입력해 주세요.');
+    if(verify||update||(login&&stored)){
       const pin=String(data.pin||'').normalize('NFC');
-      if(!update&&!/^[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9]{4,12}$/u.test(pin))return fail(400,'PIN은 한글, 영문, 숫자로 4~12자 입력해 주세요.');
+      if(!update&&!/^[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9]{4,12}$/u.test(pin))return fail(400,'비밀번호는 한글, 영문, 숫자로 4~12자 입력해 주세요.');
       if(!reset&&Date.parse(p.잠금.date?.start)>Date.now())return fail(429,'잠시 후 다시 시도해 주세요. 잠금은 15분 후 해제됩니다.');
       const patch=properties=>notion('pages/'+page.id,{properties},'PATCH');
       const [salt,digest]=stored.split('.');
       if(!update&&stored&&!equal(await hash(pin,salt,page.id),digest)){
         const n=(p.실패.number||0)+1;
         await patch({실패:{number:n>=5?0:n},잠금:{date:n>=5?{start:new Date(Date.now()+900000).toISOString()}:null}});
-        return fail(403,n>=5?'5회 오류로 15분간 잠겼습니다.':'PIN을 확인해 주세요.');
+        return fail(403,n>=5?'5회 오류로 15분간 잠겼습니다.':'비밀번호를 확인해 주세요.');
       }
       const changes={실패:{number:0},잠금:{date:null}};
       let profileKey=salt;
@@ -66,12 +69,12 @@ module.exports=async(req,res)=>{
         changes.등록키={rich_text:[]};
         changes['PIN 등록']={checkbox:true};
       }
-      if(update||data.profile||!stored){
+      if(update||(verify&&data.profile)||!stored){
         const phone=String(data.phone||'').trim();
         if(phone&&!/^\+?[\d -]{7,22}$/.test(phone)||phone&&!/^\d{7,15}$/.test(phone.replace(/\D/g,'')))return fail(400,'전화번호를 확인해 주세요.');
         if(phone||data.clearPhone||(update&&data.phone!==undefined))changes.전화번호={phone_number:phone||null};
       }
-      await patch(changes);
+      if(!login||p.실패.number||p.잠금.date)await patch(changes);
       result.write=true;result.setup=false;
       setCookie(res,user,{...result,profileKey:verify&&data.profile===true?profileKey:undefined});
       return res.status(200).json(result);

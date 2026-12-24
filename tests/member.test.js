@@ -25,7 +25,7 @@ test('read before enrollment, verify for writes and update optional phone',async
    assert.equal((await send({action:'verify',pin:valid.normalize('NFD')})).write,true);
  }
  p['PIN 등록'].checkbox=false;
- assert.equal((await send({})).setup,false);
+ assert.equal((await send({pin:'가나다라Ab123456'})).setup,false);
  p.권한.select.name='일반회원';
  assert.equal((await send({})).setup,true);
  p.인증값.rich_text=[];
@@ -33,13 +33,13 @@ test('read before enrollment, verify for writes and update optional phone',async
  assert.equal((await send(setup)).write,true);
  assert.equal(p.등록키.rich_text.length,0);
  assert.equal(p.전화번호,undefined);
- assert.equal((await send({})).setup,false);
+ assert.equal((await send({pin})).setup,false);
  assert.equal((await send({...setup,pin:'000000',confirm:'000000'})).status,403);
  assert.equal((await send({action:'verify',pin,profile:true,phone:'010-0000-0000'})).write,true);
  assert.equal(p.전화번호.phone_number,'010-0000-0000');
  const profile=()=>auth({method:'GET',headers:{cookie},query:{profile:'1'}},{setHeader(){},status(){return this},json(x){return x.profile}});
  assert.equal((await profile()).phone,'010-0000-0000');
- await send({});
+ await send({pin});
  assert.equal((await profile()).phone,undefined);
  const change={action:'updateProfile',phone:'',newPin:'새번호7',confirm:'새번호7'};
  assert.equal((await send(change)).status,403);

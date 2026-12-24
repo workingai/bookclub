@@ -331,9 +331,14 @@ class ReadersNav extends HTMLElement {
           
           <div style="margin-bottom:16px;">
             <label style="display:block; font-size:12px; color:#666; margin-bottom:6px; font-weight:600;">사용자 ID (이름)</label>
-            <input type="text" id="login-id-input" placeholder="이름을 입력하세요" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box; font-size:14px; outline:none; font-family:inherit;">
+            <input type="text" id="login-id-input" autocomplete="username" placeholder="이름을 입력하세요" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box; font-size:14px; outline:none; font-family:inherit;">
           </div>
           
+          <div style="margin-bottom:16px">
+            <label for="login-password" style="display:block;font-size:12px;color:#666;margin-bottom:6px;font-weight:600">비밀번호</label>
+            <input type="password" autocomplete="current-password" id="login-password" placeholder="비밀번호를 입력하세요" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;font-size:16px;font-family:inherit">
+            <small style="display:block;margin-top:6px;color:#666;line-height:1.5">아직 비밀번호를 설정하지 않았다면 비워 두세요. 첫 글이나 댓글을 쓸 때 설정할 수 있어요.</small>
+          </div>
           <div hidden style="display:none;">
             <input type="checkbox" id="signup-check" style="cursor:pointer; width:16px; height:16px;">
             <label for="signup-check" style="font-size:13px; cursor:pointer; user-select:none; font-weight:500;">최초 가입입니다</label>
@@ -507,6 +512,10 @@ class ReadersNav extends HTMLElement {
     const closeBtn = shadow.getElementById("modal-close-btn");
     const submitBtn = shadow.getElementById("modal-submit-btn");
     const idInput = shadow.getElementById("login-id-input");
+    const password = shadow.getElementById("login-password");
+    for(const field of [idInput,password])field.addEventListener('keydown',e=>{
+      if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(field===idInput)password.focus();else submitBtn.click();}
+    });
     const signupCheck = shadow.getElementById("signup-check");
     const codeField = shadow.getElementById("code-field");
     const codeInput = shadow.getElementById("signup-code-input");
@@ -567,7 +576,7 @@ class ReadersNav extends HTMLElement {
 
     // Close Modals
     closeBtn.addEventListener("click", () => {
-      loginModal.style.display = "none";
+      password.value = ""; loginModal.style.display = "none";
     });
     // Toggle Sign-up Code field
     signupCheck.addEventListener("change", () => {
@@ -593,11 +602,11 @@ class ReadersNav extends HTMLElement {
       submitBtn.textContent = "처리 중...";
 
       try {
-        await window.readersAccess.login(idVal, signupCheck.checked, codeInput.value.trim());
+        await window.readersAccess.login(idVal, signupCheck.checked, codeInput.value.trim(), password.value);
 
         // Successfully logged in/registered
         localStorage.setItem("readers_user_id", window.readersAccess.user);
-        loginModal.style.display = "none";
+        password.value = ""; loginModal.style.display = "none";
         updateAuthState();
         
         window.dispatchEvent(new CustomEvent("readers-login", { detail: idVal }));
