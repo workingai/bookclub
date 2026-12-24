@@ -204,6 +204,7 @@ function start(){
     const box=el('section',null,'discussion'),heading=el('h2','댓글'),list=el('div'),form=el('form');
     const input=el('textarea'),status=el('div','댓글을 불러오는 중…');
     status.setAttribute('role','status');
+    input.addEventListener('focus',()=>{if(access.needsSetup)access.verify();});
     input.rows=3;input.maxLength=3000;input.required=true;
     input.placeholder='댓글을 남겨 주세요.';input.setAttribute('aria-label','댓글 내용');
     const save=el('button','댓글 등록'),cancel=button('취소',()=>reset());
@@ -338,7 +339,7 @@ function start(){
     panel.append(spread);
   }
   async function edit(r){
-    if(!await access.verify()){location.replace(board);return;}
+    if(!await access.verify()){if(access.needsSetup)return;location.replace(board);return;}
     open(r.id?'글 수정':'취향 나누기');
     const form=el('form');
     panel.classList.add('composer');

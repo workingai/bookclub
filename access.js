@@ -14,6 +14,10 @@
   let state={},busy=false;
   async function verify(profile=false,adminAction=false){
     if(!user||busy)return false;
+    if(!profile&&state.setup){
+      location.assign('/mypage.html?setup=1&back='+encodeURIComponent(location.pathname+location.search+location.hash));
+      return false;
+    }
     if(!profile&&(adminAction?state.write:state.setup===false))return true;
     busy=true;
     const dialog=document.createElement('dialog');
@@ -24,7 +28,7 @@
     <p><strong></strong> 님, ${setup?(profile?'사용할 비밀번호를 정해 주세요.':'게시판에 글이나 댓글을 작성하려면 처음 한 번만 비밀번호를 설정해 주세요.'):profile?'수정하려면 현재 비밀번호를 입력해 주세요.':'등록한 비밀번호를 입력해 주세요.'}</p>
     <label>${setup?'새 ':''}비밀번호 · 한글, 영문, 숫자 4~12자<input name="pin" type="password" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="4" maxlength="12" autocomplete="${setup?'new':'current'}-password" required></label>
     ${setup?'<label>비밀번호 다시 입력<input name="confirm" type="password" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="4" maxlength="12" autocomplete="new-password" required></label>':''}
-    ${setup?'<label>전화번호 (선택)<input name="phone" type="tel" autocomplete="tel" placeholder="010-0000-0000"></label>':''}
+    ${setup?'<label>전화번호 (선택)<small style="display:block">전화번호 입력 시 추후 모임 관련 안내를 문자로 보내 드립니다.</small><input name="phone" type="tel" autocomplete="tel" placeholder="010-0000-0000"></label>':''}
     <p role="alert" style="color:#a13520"></p><div style="display:flex;justify-content:end;gap:8px"><button type="button">취소</button><button style="background:#285c49;color:white">${setup?'등록하고 계속':'확인'}</button></div></form>`;
     if(profile&&setup)dialog.querySelector('[name=confirm]').parentElement.firstChild.textContent='비밀번호 다시 입력';
     document.body.append(dialog);
@@ -32,16 +36,7 @@
     const form=dialog.querySelector('form'),buttons=form.querySelectorAll('button'),message=form.querySelector('[role=alert]');
     // Text mode allows Korean IME composition on devices that restrict password fields.
     const pins=form.querySelectorAll('[name=pin],[name=confirm]');
-    const masked=CSS.supports('-webkit-text-security','disc');
-    const label=document.createElement('label'),show=document.createElement('input');
-    show.type='checkbox';label.append(show,' 비밀번호 보기');
-    pins[pins.length-1].closest('label').after(label);
-    label.style.cssText='display:block;margin-bottom:12px;font-size:13px';
-    const mask=()=>pins.forEach(input=>{
-      input.type=masked||show.checked?'text':'password';
-      input.style.webkitTextSecurity=masked&&!show.checked?'disc':'none';
-    });
-    show.onchange=mask;mask();
+    pins.forEach(input=>input.type='text');
     const owner=user;
     return new Promise(resolve=>{
       dialog.onclose=()=>{busy=false;dialog.remove();resolve(dialog.returnValue==='ok');};
@@ -53,7 +48,7 @@
         buttons.forEach(b=>b.disabled=true);
         message.textContent='확인 중…';
         try{
-          const r=await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...Object.fromEntries(new FormData(form)),id:owner,action:'verify',profile})});
+          const r=await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...Object.fromEntries(new FormData(form)),id:owner,action:'verify',profile:profile&&!setup})});
           const data=await r.json();
           if(!r.ok||!data.write||data.user!==user)throw Error((data.error||'다시 로그인해 주세요.').replace(/PIN[은을이]?/g,m=>profile?({PIN은:'비밀번호는',PIN을:'비밀번호를',PIN이:'비밀번호가'}[m]||'비밀번호'):m));
           state=data;dialog.close('ok');
@@ -63,7 +58,7 @@
     });
   }
   window.readersAccess={
-    verify,get admin(){return !!state.admin;},
+    verify,get needsSetup(){return state.setup===true;},get admin(){return !!state.admin;},
     ready,get user(){return user;},
     require(action){if(user)return true;pending=action||null;openLogin();return false;},
     async login(id,signup,code,pin){

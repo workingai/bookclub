@@ -3,10 +3,10 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>MyPage · Book Club</title>
 <link rel="icon" href="/favicon.svg">
-<script defer src="/access.js?v=9"></script>
+<script defer src="/access.js?v=10"></script>
 <script defer src="/photos.js?v=3"></script>
-<script defer src="/navigation.js?v=60"></script>
-<script defer src="/mypage.js?v=2"></script>
+<script defer src="/navigation.js?v=61"></script>
+<script defer src="/mypage.js?v=3"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f6f4ed;color:#27352e;font:16px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;min-height:100dvh}
@@ -37,10 +37,10 @@ small{font-size:13px;color:#666153;font-weight:400}
 </dl>
 <button id="edit">수정</button>
 <form hidden id="edit-form">
-<label>전화번호 <small>선택 · 비우고 저장하면 삭제됩니다.</small><input type="tel" name="phone" autocomplete="tel" maxlength="22"></label>
-<label>새 비밀번호 <small>변경 시에만 한글·영문·숫자 4~12자</small><input name="newPin" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" minlength="4" maxlength="12"></label>
-<label>새 비밀번호 다시 입력<input name="confirm" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" minlength="4" maxlength="12"></label>
-<label><input type="checkbox" id="show"> <small>비밀번호 보기</small></label>
+<label>전화번호 <small>선택 · 비우고 저장하면 삭제됩니다.<br>전화번호 입력 시 추후 모임 관련 안내를 문자로 보내 드립니다.</small><input type="tel" name="phone" autocomplete="tel" maxlength="22"></label>
+<label>새 비밀번호 <small>변경 시에만 한글·영문·숫자 4~12자</small><input name="newPin" type="text" autocorrect="off" autocomplete="new-password" autocapitalize="none" spellcheck="false" minlength="4" maxlength="12"></label>
+<label>새 비밀번호 다시 입력<input name="confirm" type="text" autocorrect="off" autocomplete="new-password" autocapitalize="none" spellcheck="false" minlength="4" maxlength="12"></label>
+
 <div class="actions"><button type="submit">저장</button><button type="button" id="cancel" class="secondary">취소</button></div>
 </form>
 </section>

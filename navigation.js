@@ -100,7 +100,7 @@ async function setupTopicEditor(form) {
   window.addEventListener('readers-login',()=>location.reload());
   const user=access.user;
   if(!user){clear();return;}
-  if(!await access.verify()){location.replace('/topic-list.html');return;}
+  if(!await access.verify()){if(access.needsSetup)return;location.replace('/topic-list.html');return;}
   let original;
   const label=editId?'수정 완료':'토픽 등록하기';
   if(editId){
@@ -336,8 +336,8 @@ class ReadersNav extends HTMLElement {
           
           <div style="margin-bottom:16px">
             <label for="login-password" style="display:block;font-size:12px;color:#666;margin-bottom:6px;font-weight:600">비밀번호</label>
-            <input type="password" autocomplete="current-password" id="login-password" placeholder="비밀번호를 입력하세요" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;font-size:16px;font-family:inherit">
-            <small style="display:block;margin-top:6px;color:#666;line-height:1.5">아직 비밀번호를 설정하지 않았다면 비워 두세요. 첫 글이나 댓글을 쓸 때 설정할 수 있어요.</small>
+            <input type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" id="login-password" placeholder="비밀번호를 입력하세요" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;font-size:16px;font-family:inherit">
+            <small style="display:block;margin-top:6px;color:#666;line-height:1.5">아직 비밀번호를 설정하지 않았다면 비워 두세요. 첫 글이나 댓글 작성 전 MyPage에서 설정해 주세요.</small>
           </div>
           <div hidden style="display:none;">
             <input type="checkbox" id="signup-check" style="cursor:pointer; width:16px; height:16px;">
@@ -941,6 +941,7 @@ function mountTopicComments(container, topic) {
   container.append(section);
   const list=section.querySelector('.list'), status=section.querySelector('.status'), form=section.querySelector('form'), input=section.querySelector('textarea'), submit=form.querySelector('button'), refresh=section.querySelector('.refresh');
   let loading=false, comments=[];
+  input.addEventListener('focus',()=>{if(window.readersAccess.needsSetup)window.readersAccess.verify();});
   input.value=state.draft;
   const sync=()=>{submit.disabled=loading||state.pending;refresh.disabled=loading||state.pending;input.readOnly=state.pending;submit.textContent=state.pending?'등록 중…':'댓글 등록';section.querySelector('.limit').textContent=input.value.length+' / 3000';};
   input.addEventListener('input',()=>{state.draft=input.value;sync();});

@@ -2,15 +2,10 @@
 const access=window.readersAccess,$=id=>document.getElementById(id);
 const form=$('edit-form'),msg=$('message'),logout=$('logout');
 let timer,owner,setupNeeded,phoneLabel;
-const mask=()=>{
-  const masked=CSS.supports('-webkit-text-security','disc');
-  for(const input of [form.elements.newPin,form.elements.confirm]){
-    input.type=masked||$('show').checked?'text':'password';
-    input.style.webkitTextSecurity=masked&&!$('show').checked?'disc':'none';
-  }
-};
-$('show').onchange=mask;
-function closeForm(){form.reset();form.hidden=true;$('edit').hidden=false;mask();}
+const params=new URLSearchParams(location.search);
+const back=params.get('back')||'';
+const destination=new URL(/^\/(?![\\/])/.test(back)?back:'/',location.origin);
+function closeForm(){form.reset();form.hidden=true;$('edit').hidden=false;}
 function lock(){
   clearTimeout(timer);closeForm();
   $('phone-state').textContent=phoneLabel||'—';
@@ -26,7 +21,8 @@ async function load(editing=false){
     setupNeeded=setup;
     phoneLabel=profile.hasPhone?'등록됨 · 비공개':'미등록';
     lock();
-    $('pin-state').textContent=setup?'미등록':'••••••••';
+    $('pin-state').textContent=setup?'미등록':'등록됨';
+    $('edit').textContent=setup?'비밀번호 등록':'수정';
     if(editing){
       if(!profile.unlocked)throw Error('비밀번호를 다시 확인해 주세요.');
       document.querySelector('dl').hidden=true;
@@ -42,6 +38,9 @@ $('edit').onclick=async()=>{
   msg.textContent='';
   const initial=setupNeeded;
   if(await access.verify(true)){
+    if(initial&&params.get('setup')==='1'&&destination.origin===location.origin&&['/','/index.html','/topic.html','/topic-list.html','/topic-write.html','/discover.html'].includes(destination.pathname)){
+      location.replace(destination.href);return;
+    }
     if(await load(!initial)&&initial)msg.textContent='비밀번호를 등록했습니다.';
   }
 };
@@ -67,5 +66,7 @@ logout.onclick=async()=>{
 };
 window.addEventListener('storage',e=>{if(e.key==='readers_user_id'||!e.key){lock();location.reload();}});
 window.addEventListener('pagehide',lock);
-mask();access.ready.then(()=>load());
+access.ready.then(async()=>{
+  if(await load()&&setupNeeded&&params.get('setup')==='1')$('edit').click();
+});
 })();
