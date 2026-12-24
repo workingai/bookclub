@@ -8,7 +8,8 @@ test('member bell filters own, hidden and read activity across boards',async t=>
      assert.ok(url.endsWith('/pages/m'));
      member.properties['읽은 알림']=rich(JSON.parse(opts.body).properties['읽은 알림'].rich_text[0].text.content);
    }
-   const results=url.includes('8159-9820')?[member]:url.includes('819f-b9e8')?[post('t'),post('mine','a')]:url.includes('81e4-b1db')?[post('d')]:[post('discover:d'),post('hidden')];
+   const imported=post('old');imported.properties.작성일={date:{start:'2020-01-01'}};
+   const results=url.includes('8159-9820')?[member]:url.includes('819f-b9e8')?[post('t'),post('mine','a'),imported]:url.includes('81e4-b1db')?[post('d')]:[post('discover:d'),post('hidden')];
    return {ok:true,json:async()=>({results})};
  });
  const request=(user,body)=>handler({headers:{cookie:user?'readers_session='+token(user):''},method:body?'POST':'GET',body},{setHeader(){},status(n){this.code=n;return this},end(){return this.code},json(d){return d}});

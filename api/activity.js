@@ -16,6 +16,16 @@ let cache,expires=0;
 async function feed(){
   if(cache&&Date.now()<expires)return cache;
   const since=new Date(Date.now()-7*86400000).toISOString();
+  const firstDay=new Date(Date.now()+9*3600000-6*86400000).toISOString().slice(0,10);
+  // A Notion import may be newer than the original post or comment.
+  function eventTime(page){
+    const original=page.properties.작성일?.date?.start;
+    if(!original)return page.created_time;
+    if(original.slice(0,10)<firstDay)return '';
+    if(original.length>10)return new Date(original).toISOString();
+    const createdDay=new Date(Date.parse(page.created_time)+9*3600000).toISOString().slice(0,10);
+    return createdDay===original?page.created_time:new Date(original+'T00:00:00+09:00').toISOString();
+  }
   const visible={property:'미노출',checkbox:{equals:false}};
   expires=Date.now()+30000;
   cache=Promise.all([rows(source,visible),rows(discovery,visible),rows(comments,{and:[
@@ -28,13 +38,16 @@ async function feed(){
         if(!post||p.미노출?.checkbox!==false)continue;
         const title=text(p.제목)||'제목 없음';
         parents.set(post,title);
-        if(page.created_time>=since)events.push({post,title,author:text(p.작성자),time:page.created_time});
+        const time=eventTime(page);
+        if(time>=since)events.push({post,title,author:text(p.작성자),time});
       }
     }
     for(const page of replies){
       const p=page.properties,post=text(p['원본 글 ID']),comment=text(p['원본 댓글 ID']);
       if(!comment||!parents.has(post)||p.삭제됨?.checkbox!==false)continue;
-      events.push({post,comment,title:parents.get(post),author:text(p.작성자),time:page.created_time,excerpt:text(p.댓글).slice(0,80)});
+      const time=eventTime(page);
+      if(time<since)continue;
+      events.push({post,comment,title:parents.get(post),author:text(p.작성자),time,excerpt:text(p.댓글).slice(0,80)});
     }
     return events.sort((a,b)=>b.time.localeCompare(a.time)).map(e=>({...e,
       key:createHash('sha256').update(JSON.stringify([e.post,e.comment])).digest('hex').slice(0,24)}));
