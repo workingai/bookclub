@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>앱 설치 안내 · Book Club</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/bookclub-192.png">
+<script defer src="/access.js?v=10"></script><script defer src="/photos.js?v=3"></script><script defer src="/navigation.js?v=63"></script>
+<style>
+body{margin:0;background:#faf9f5;color:#233c34;font:16px/1.65 system-ui,sans-serif;word-break:keep-all}
+main{max-width:440px;margin:auto;padding:112px 24px 36px}
+img{border-radius:20%;box-shadow:0 6px 18px #21493416}
+h1{font:700 clamp(23px,6.5vw,30px)/1.45 serif;margin:18px 0 8px;letter-spacing:-.04em}
+p{margin:0;color:#58655f;font-size:15px}
+h2{font-size:17px;margin:26px 0 10px;border-top:1px solid #d8ddd4;padding-top:22px}
+ol{list-style:none;padding:0;counter-reset:step}
+li{counter-increment:step;display:flex;align-items:baseline;gap:12px;margin:16px 0}
+li::before{content:counter(step);font:600 14px/26px system-ui;flex:none;text-align:center;width:26px;color:#fff;background:#316850;border-radius:50%}
+main button{width:100%;border:0;border-radius:12px;padding:14px;font:600 15px system-ui;color:white;background:#24593f;cursor:pointer}
+#already{background:transparent;color:#476054;text-decoration:underline;text-underline-offset:4px;margin-top:12px}
+@media(min-width:921px),(display-mode:standalone){main{display:none}}
+</style></head><body><readers-nav></readers-nav>
+<main id="install-guide" hidden>
+<img src="/icons/bookclub-192.png" width="68" height="68" alt="">
+<h1>홈 화면에 북클럽을 담아 보세요</h1>
+<p>책 아이콘을 누르면 다음 모임과 새 글을 바로 확인할 수 있어요.</p>
+<button hidden id="install-now" style="margin-top:20px">북클럽 앱 설치</button>
+<section id="apple-guide"><h2>iPhone · iPad에서 설치하기</h2>
+<ol><li><span><b>Safari</b>에서 이 페이지를 열어 주세요.</span></li>
+<li><span>공유 버튼(↑)을 누르고 <b>홈 화면에 추가</b>를 선택하세요.</span></li>
+<li><span><b>웹 앱으로 열기</b>가 보이면 켠 뒤 <b>추가</b>를 누르세요.</span></li></ol></section>
+<section id="android-guide"><h2>Android에서 설치하기</h2>
+<ol><li><span><b>Chrome</b>에서 이 페이지를 열어 주세요.</span></li>
+<li><span>오른쪽 위 <b>⋮</b> 메뉴에서 <b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 선택하세요.</span></li>
+<li><span>안내 창에서 <b>설치</b>를 누르세요.</span></li></ol></section>
+<p>카카오톡 등에서 설치 메뉴가 보이지 않으면 외부 브라우저로 열어 주세요.</p>
+<button id="already">이미 설치했어요 · 이 브라우저에서 안내 숨기기</button>
+</main></body></html>

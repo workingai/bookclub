@@ -277,7 +277,7 @@ function setupMobileNav(root,home){
     ['취향','/discover.html','M12 21 4 13C-3 5 7 0 12 7c5-7 15-2 8 6Z'],
     ['My','/mypage.html','M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 8 0 0 1 16 0Z']
   ];
-  const active=home?0:location.pathname.startsWith('/topic')?1:location.pathname.startsWith('/discover')?2:3;
+  const active=home?0:location.pathname.startsWith('/topic')?1:location.pathname.startsWith('/discover')?2:location.pathname==='/mypage.html'?3:-1;
   const bar=document.createElement('div');
   bar.id='mobile-dock';
   bar.innerHTML=`<style>
@@ -293,56 +293,81 @@ function setupMobileNav(root,home){
       #install-tip button{min-height:40px;font-weight:600}
       #install-tip button:first-of-type{flex:1;text-align:left}
       #install-tip button:last-child{width:40px;font-size:21px}
-      #mobile-dock dialog{border:0;border-radius:18px;background:#fcfaf4;color:#263d34;width:min(320px,78vw);padding:22px;margin:auto;word-break:keep-all}
-      #mobile-dock dialog::backdrop{background:#142a2266}
-      #mobile-dock dialog button{background:#285c49;color:white;border-radius:9px;padding:11px 20px;width:100%}
     }
   </style>
   <div id="install-tip" hidden><img src="/icons/bookclub-192.png" width="32" height="32" alt=""><button>북클럽 앱 설치 안내  ›</button><button aria-label="설치 안내 닫기">×</button></div>
-  <nav aria-label="모바일 주요 메뉴">${tabs.map(([label,url,path],i)=>`<a href="${url}" ${i===active?'aria-current="page"':''}><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>${label}</a>`).join('')}</nav>
-  <dialog aria-label="북클럽 앱 설치 안내"><strong>홈 화면에 북클럽 추가하기</strong><p></p><form method="dialog"><button>확인</button></form></dialog>`;
+  <nav aria-label="모바일 주요 메뉴">${tabs.map(([label,url,path],i)=>`<a href="${url}" ${i===active?'aria-current="page"':''}><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>${label}</a>`).join('')}</nav>`;
   root.append(bar);
-  const tip=bar.querySelector('#install-tip'),dialog=bar.querySelector('dialog');
+  const tip=bar.querySelector('#install-tip');
   const menu=document.createElement('button');
   menu.id='install-menu';menu.textContent='북클럽 앱 설치 안내';
   root.getElementById('mobile-menu').append(menu);
   const standalone=matchMedia('(display-mode: standalone)');
   let promptEvent,installed=false,dismissed=false;
   try{dismissed=localStorage.getItem('club-install-hidden')==='1';}catch{}
+  const mobile=matchMedia('(max-width:920px)');
+  const guide=document.getElementById('install-guide');
+  const install=document.getElementById('install-now');
+  const key='club-app-installed';
+  let checked=false;
+  tip.hidden=menu.hidden=true;
   const sync=()=>{
-    menu.hidden=installed||standalone.matches||navigator.standalone===true;
+    const hide=installed||standalone.matches||navigator.standalone===true||!mobile.matches;
+    menu.hidden=!checked||hide||!!guide;
     tip.hidden=!home||menu.hidden||dismissed;
+    if(guide){
+      guide.hidden=!checked||hide;
+      if(hide)location.replace('/');
+    }
   };
+  const remember=()=>{
+    installed=true;
+    try{localStorage.setItem(key,'1')}catch{}
+    sync();
+  };
+  async function detect(){
+    if(standalone.matches||navigator.standalone===true){remember();return}
+    try{installed=localStorage.getItem(key)==='1'}catch{}
+    if(!installed&&mobile.matches&&navigator.getInstalledRelatedApps){
+      try{
+        const apps=await navigator.getInstalledRelatedApps();
+        if(apps.some(a=>a.platform==='webapp'))installed=true;
+      }catch{}
+    }
+    checked=true;sync();
+  }
   const spacing=document.createElement('style');
   document.head.append(spacing);
   new ResizeObserver(()=>{
     const size=bar.offsetHeight;
     spacing.textContent=size?'html{scroll-padding-bottom:'+size+'px}body::after{content:"";display:block;height:'+size+'px;flex-shrink:0}':'';
   }).observe(bar);
-  window.addEventListener('beforeinstallprompt',e=>{
-    if(!matchMedia('(max-width:920px)').matches)return;
-    e.preventDefault();promptEvent=e;
-  });
-  window.addEventListener('appinstalled',()=>{installed=true;sync()});
-  standalone.addEventListener('change',sync);
+  if(guide){
+    const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+    document.getElementById('android-guide').hidden=apple;
+    document.getElementById('apple-guide').hidden=/Android/.test(navigator.userAgent);
+    document.getElementById('already').onclick=remember;
+    install.onclick=async()=>{
+      if(!promptEvent)return;
+      const event=promptEvent;
+      promptEvent=null;install.hidden=true;
+      try{await event.prompt();await event.userChoice}catch{}
+    };
+    window.addEventListener('beforeinstallprompt',e=>{
+      if(!mobile.matches)return;
+      e.preventDefault();promptEvent=e;install.hidden=false;
+    });
+  }
+  window.addEventListener('appinstalled',remember);
+  window.addEventListener('storage',e=>{if(e.key===key)detect()});
+  standalone.addEventListener('change',detect);
+  mobile.addEventListener('change',detect);
   tip.lastElementChild.onclick=()=>{
     dismissed=true;sync();
     try{localStorage.setItem('club-install-hidden','1');}catch{}
   };
-  menu.onclick=tip.querySelector('button').onclick=async()=>{
-    root.getElementById('mobile-menu').classList.remove('active');
-    root.getElementById('hamburger-btn').classList.remove('active');
-    if(promptEvent){
-      const event=promptEvent;promptEvent=null;
-      try{await event.prompt();if((await event.userChoice).outcome==='accepted'){installed=true;sync()}return;}catch{}
-    }
-    const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
-    const ios='iPhone에서는 Safari로 북클럽 홈을 열고 공유 → 홈 화면에 추가 → 추가를 누르세요. ‘웹 앱으로 열기’가 보이면 켜 주세요.';
-    const android='Android에서는 Chrome으로 북클럽 홈을 열고 ⋮ → 홈 화면에 추가 → 설치를 누르세요.';
-    dialog.querySelector('p').textContent=apple?ios:/Android/.test(navigator.userAgent)?android:android+' '+ios;
-    dialog.showModal();
-  };
-  sync();
+  menu.onclick=tip.querySelector('button').onclick=()=>location.assign('/install.html');
+  detect();
 }
 
 class ReadersNav extends HTMLElement {
