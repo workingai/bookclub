@@ -270,6 +270,81 @@ function mountBell(root){
   document.addEventListener('visibilitychange',()=>document.hidden?save():refresh());
   setInterval(refresh,60000);
 }
+function setupMobileNav(root,home){
+  const tabs=[
+    ['홈','/','M3 10 12 3l9 7v11h-6v-7H9v7H3Z'],
+    ['Topic','/topic-list.html','M3 4q5-1 9 2 4-3 9-2v15q-5-1-9 2-4-3-9-2ZM12 6v15'],
+    ['취향','/discover.html','M12 21 4 13C-3 5 7 0 12 7c5-7 15-2 8 6Z'],
+    ['My','/mypage.html','M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 8 0 0 1 16 0Z']
+  ];
+  const active=home?0:location.pathname.startsWith('/topic')?1:location.pathname.startsWith('/discover')?2:3;
+  const bar=document.createElement('div');
+  bar.id='mobile-dock';
+  bar.innerHTML=`<style>
+    #mobile-dock,#install-menu{display:none}
+    @media(max-width:920px){
+      #mobile-dock{display:block;position:fixed;inset:auto 0 0;background:#fcfaf4;color:#234d3e;border-top:1px solid #deded5;box-shadow:0 -4px 18px #242b2309;padding-bottom:env(safe-area-inset-bottom);font:14px/1.5 system-ui,sans-serif}
+      #mobile-dock nav{display:grid;grid-template-columns:repeat(4,1fr)}
+      #mobile-dock a{display:flex;flex-direction:column;align-items:center;justify-content:center;height:64px;gap:4px;font:600 12px system-ui;color:#686c67;text-decoration:none}
+      #mobile-dock a[aria-current]{color:#166047;font-weight:800;background:linear-gradient(#246c5210,transparent);box-shadow:inset 0 2px #246c52}
+      #mobile-dock button,#install-menu{cursor:pointer;border:none;background:none;color:inherit;font:inherit}
+      #install-menu:not([hidden]){display:block;color:#285c49;padding:8px 0;font-weight:600}
+      #install-tip:not([hidden]){display:flex;align-items:center;gap:8px;padding:6px 10px 6px 16px;border-bottom:1px solid #e6e3da;background:#fff}
+      #install-tip button{min-height:40px;font-weight:600}
+      #install-tip button:first-of-type{flex:1;text-align:left}
+      #install-tip button:last-child{width:40px;font-size:21px}
+      #mobile-dock dialog{border:0;border-radius:18px;background:#fcfaf4;color:#263d34;width:min(320px,78vw);padding:22px;margin:auto;word-break:keep-all}
+      #mobile-dock dialog::backdrop{background:#142a2266}
+      #mobile-dock dialog button{background:#285c49;color:white;border-radius:9px;padding:11px 20px;width:100%}
+    }
+  </style>
+  <div id="install-tip" hidden><img src="/icons/bookclub-192.png" width="32" height="32" alt=""><button>북클럽 앱 설치 안내  ›</button><button aria-label="설치 안내 닫기">×</button></div>
+  <nav aria-label="모바일 주요 메뉴">${tabs.map(([label,url,path],i)=>`<a href="${url}" ${i===active?'aria-current="page"':''}><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>${label}</a>`).join('')}</nav>
+  <dialog aria-label="북클럽 앱 설치 안내"><strong>홈 화면에 북클럽 추가하기</strong><p></p><form method="dialog"><button>확인</button></form></dialog>`;
+  root.append(bar);
+  const tip=bar.querySelector('#install-tip'),dialog=bar.querySelector('dialog');
+  const menu=document.createElement('button');
+  menu.id='install-menu';menu.textContent='북클럽 앱 설치 안내';
+  root.getElementById('mobile-menu').append(menu);
+  const standalone=matchMedia('(display-mode: standalone)');
+  let promptEvent,installed=false,dismissed=false;
+  try{dismissed=localStorage.getItem('club-install-hidden')==='1';}catch{}
+  const sync=()=>{
+    menu.hidden=installed||standalone.matches||navigator.standalone===true;
+    tip.hidden=!home||menu.hidden||dismissed;
+  };
+  const spacing=document.createElement('style');
+  document.head.append(spacing);
+  new ResizeObserver(()=>{
+    const size=bar.offsetHeight;
+    spacing.textContent=size?'html{scroll-padding-bottom:'+size+'px}body::after{content:"";display:block;height:'+size+'px;flex-shrink:0}':'';
+  }).observe(bar);
+  window.addEventListener('beforeinstallprompt',e=>{
+    if(!matchMedia('(max-width:920px)').matches)return;
+    e.preventDefault();promptEvent=e;
+  });
+  window.addEventListener('appinstalled',()=>{installed=true;sync()});
+  standalone.addEventListener('change',sync);
+  tip.lastElementChild.onclick=()=>{
+    dismissed=true;sync();
+    try{localStorage.setItem('club-install-hidden','1');}catch{}
+  };
+  menu.onclick=tip.querySelector('button').onclick=async()=>{
+    root.getElementById('mobile-menu').classList.remove('active');
+    root.getElementById('hamburger-btn').classList.remove('active');
+    if(promptEvent){
+      const event=promptEvent;promptEvent=null;
+      try{await event.prompt();if((await event.userChoice).outcome==='accepted'){installed=true;sync()}return;}catch{}
+    }
+    const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+    const ios='iPhone에서는 Safari로 북클럽 홈을 열고 공유 → 홈 화면에 추가 → 추가를 누르세요. ‘웹 앱으로 열기’가 보이면 켜 주세요.';
+    const android='Android에서는 Chrome으로 북클럽 홈을 열고 ⋮ → 홈 화면에 추가 → 설치를 누르세요.';
+    dialog.querySelector('p').textContent=apple?ios:/Android/.test(navigator.userAgent)?android:android+' '+ios;
+    dialog.showModal();
+  };
+  sync();
+}
+
 class ReadersNav extends HTMLElement {
   connectedCallback() {
     // Check if we are on the index page
@@ -507,6 +582,7 @@ class ReadersNav extends HTMLElement {
     shadow.appendChild(style);
 
     mountBell(shadow);
+    setupMobileNav(shadow,isIndexPage);
     const authContainer = shadow.getElementById("auth-container");
     const loginModal = shadow.getElementById("login-modal");
     const closeBtn = shadow.getElementById("modal-close-btn");
