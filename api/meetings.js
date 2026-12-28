@@ -40,6 +40,20 @@ module.exports=async(req,res)=>{
   if((req.method==='POST'||req.query.admin)&&(!admin||!sameOrigin(req)))return fail(403,'관리자 로그인이 필요합니다.');
   try{
     if(req.method==='GET'){
+      if(req.query.admin==='members'){
+        const {enrolled}=require('../lib/board-member');
+        const rows=[];
+        let cursor;
+        do{
+          const batch=await notion('data_sources/43f0a874-f524-8159-9820-000b04800797/query',{start_cursor:cursor});
+          for(const {properties:p} of batch.results){
+            const name=text(p.닉네임);
+            if(name)rows.push({name,admin:p.권한?.select?.name==='관리자',password:enrolled(p),phone:!!p.전화번호?.phone_number});
+          }
+          cursor=batch.has_more?batch.next_cursor:null;
+        }while(cursor);
+        return res.json({rows:rows.sort((a,b)=>a.name.localeCompare(b.name,'ko'))});
+      }
       const rows=await list();
       return res.json(req.query.admin?{rows}:{meeting:upcoming(rows)});
     }

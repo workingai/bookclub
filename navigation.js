@@ -286,7 +286,7 @@ function setupMobileNav(root,home){
     ['취향','/discover.html','M12 21 4 13C-3 5 7 0 12 7c5-7 15-2 8 6Z'],
     ['My','/mypage.html','M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 8 0 0 1 16 0Z']
   ];
-  const active=home?0:location.pathname.startsWith('/topic')?1:location.pathname.startsWith('/discover')?2:location.pathname==='/mypage.html'?3:-1;
+  const active=home?0:location.pathname.startsWith('/topic')?1:location.pathname.startsWith('/discover')?2:['/mypage.html','/admin.html'].includes(location.pathname)?3:-1;
   const bar=document.createElement('div');
   bar.id='mobile-dock';
   bar.innerHTML=`<style>
@@ -464,50 +464,6 @@ class ReadersNav extends HTMLElement {
         </div>
       </div>
 
-      <!-- Admin Modal Overlay -->
-      <div id="admin-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center; backdrop-filter:blur(4px);">
-        <div style="background:white; padding:32px; border-radius:12px; width:440px; max-width:calc(100vw - 32px); box-shadow:0 20px 40px rgba(0,0,0,0.2); box-sizing:border-box; font-family:'Noto Sans KR',sans-serif; position:relative; color: #333; max-height: 90vh; overflow-y: auto;">
-          <button id="admin-modal-close-btn" style="position:absolute; top:16px; right:16px; background:none; border:none; font-size:22px; cursor:pointer; color:#999; line-height:1;">&times;</button>
-          
-          <style>
-            #meeting-form label{display:block;margin:13px 0 0;font-size:13px;font-weight:600}
-            #meeting-form :is(input:not([type=checkbox]),select,textarea){display:block;margin-top:6px;width:100%;min-width:0;padding:10px;box-sizing:border-box;border:1px solid #cbd7d0;border-radius:7px;font:inherit;font-weight:400;color:#253930;background:white}
-            #meeting-form textarea{resize:vertical;line-height:1.65}
-            #meeting-form .times{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-            #meeting-form fieldset{border:none;min-width:0;padding:0;margin:0}
-            #meeting-form button{background:#2a6b52;color:white;border:0;border-radius:8px;font-weight:700;padding:13px;width:100%;cursor:pointer}
-            #meeting-form button:disabled{opacity:.6}
-            #meeting-form small{display:block;font-size:12px;color:#59695f;margin-top:6px}
-          </style>
-          <h3 style="color:#285d4b;margin:0">모임 일정 및 주제</h3>
-          <form id="meeting-form">
-            <label>일정 선택<select name="record"></select></label>
-            <fieldset>
-              <label>모임 날짜<input name="date" type="date" required></label>
-              <div class="times">
-                <label>시작<input type="time" name="start" required></label>
-                <label>종료<input type="time" name="end" required></label>
-              </div>
-              <label>장소<input name="place" required></label>
-              <label>지도 링크<input type="url" name="map" placeholder="https://"></label>
-              <label>공지사항<textarea name="notice" rows="2"></textarea></label>
-              <label>이달의 주제<input name="subject" required placeholder="도서명, 작품명 또는 자유 주제"></label>
-              <label>주제 소개<textarea name="intro" rows="5" placeholder="이번 모임에서 함께 나눌 내용을 적어주세요."></textarea></label>
-              <label>추가 안내<textarea name="extra" rows="3" placeholder="준비 사항이나 질문을 적어주세요."></textarea></label>
-              <label>주제 이미지<input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif"></label>
-              <label id="existing-photo"><input type="checkbox" name="remove"> 기존 이미지 삭제</label>
-              <label>이미지 링크<input name="imageLink" type="url" placeholder="https://"></label>
-              <small>첨부 이미지, 이미지 링크, 기본 독서 일러스트 순으로 표시합니다.</small>
-              <label><input name="hidden" type="checkbox"> 홈페이지 미노출</label>
-            </fieldset>
-            <p role="status" style="color:#8b432f;font-size:14px"></p>
-            <button type="submit">새 모임 등록</button>
-          </form>
-        </div>
-      </div>
-
-
-
       `;
 
     // Add styles to Shadow Root
@@ -641,7 +597,7 @@ class ReadersNav extends HTMLElement {
           return `
             <span style="color:#2A6B52; font-weight:600; font-size:${isMobile ? '14px' : '13px'};">${savedUser} 님</span>
             <a class="member-profile" href="/mypage.html" style="color:#285c49;text-decoration:none;font-weight:600;font-size:14px">MyPage</a>
-            ${window.readersAccess.admin ? `<button type="button" class="admin-btn" style="background:#2A6B52;border:1px solid #2A6B52;color:white;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;font-family:inherit;line-height:1.2;">관리자</button>` : ""}
+
           `;
         } else {
           return `
@@ -653,13 +609,6 @@ class ReadersNav extends HTMLElement {
       if (authContainer) authContainer.innerHTML = makeAuthHTML(false);
       if (authContainerMobile) authContainerMobile.innerHTML = makeAuthHTML(true);
 
-      shadow.querySelectorAll('.admin-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          hamburgerBtn.classList.remove('active');
-          mobileMenu.classList.remove('active');
-          window.dispatchEvent(new CustomEvent('open-admin-modal'));
-        });
-      });
       // Attach login listener
       shadow.querySelectorAll(".login-btn").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -729,72 +678,6 @@ class ReadersNav extends HTMLElement {
         submitBtn.textContent = "확인";
       }
     });
-
-    const adminModal=shadow.getElementById('admin-modal');
-    const form=shadow.getElementById('meeting-form');
-    const record=form.elements.record, save=form.querySelector('button'), feedback=form.querySelector('[role=status]');
-    const fieldset=form.querySelector('fieldset');
-    const keys=['date','start','end','place','map','notice','subject','intro','extra','imageLink'];
-    let meetings=[],busy=false;
-    const selected=()=>meetings.find(m=>m.id===record.value);
-    function fillMeeting(){
-      const m=selected();
-      for(const k of keys)form.elements.namedItem(k).value=m?.[k]||({start:'15:00',end:'18:00'}[k]||'');
-      form.elements.namedItem('hidden').checked=!!m?.hidden;
-      form.elements.photo.value='';
-      form.elements.namedItem('remove').checked=false;
-      shadow.getElementById('existing-photo').style.display=m?.fileName?'block':'none';
-      save.textContent=m?'수정 저장':'새 모임 등록';
-      feedback.textContent='';
-    }
-    record.onchange=fillMeeting;
-    shadow.getElementById('admin-modal-close-btn').onclick=()=>{adminModal.style.display='none';};
-    window.addEventListener('open-admin-modal',async()=>{
-        if(!await window.readersAccess.verify(false,true))return;
-      if(busy||!window.readersAccess.admin)return;
-      adminModal.style.display='flex';
-      adminModal.firstElementChild.scrollTop=0;
-      busy=fieldset.disabled=record.disabled=save.disabled=true;
-      meetings=[];record.replaceChildren(new Option('새 모임 등록',''));fillMeeting();
-      feedback.textContent='일정을 불러오는 중…';
-      try{
-        const response=await fetch('/api/meetings?admin=1',{cache:'no-store'});
-        const data=await response.json();
-        if(!response.ok)throw Error(data.error);
-        if(!window.readersAccess.admin)return;
-        meetings=data.rows;
-        for(const m of [...meetings].reverse())record.add(new Option([m.date,m.start,m.subject,m.hidden?'(미노출)':''].join(' '),m.id));
-        const next=meetings.find(m=>!m.hidden&&Date.parse(m.date+'T'+m.end+':00+09:00')>Date.now());
-        record.value=next?.id||'';
-        fillMeeting();fieldset.disabled=record.disabled=save.disabled=false;
-      }catch(e){feedback.textContent=e.message;}
-      finally{busy=false;}
-    });
-    form.onsubmit=async event=>{
-      event.preventDefault();
-      if(busy||!window.readersAccess.admin)return;
-      const data=Object.fromEntries(keys.map(k=>[k,form.elements.namedItem(k).value.trim()]));
-      if(data.start>=data.end){feedback.textContent='종료 시간을 시작 시간보다 늦게 설정해 주세요.';return;}
-      Object.assign(data,{id:record.value,version:selected()?.version,hidden:form.elements.namedItem('hidden').checked,remove:form.elements.namedItem('remove').checked});
-      const file=form.elements.photo.files[0];
-      busy=fieldset.disabled=record.disabled=save.disabled=true;
-      feedback.textContent='저장 중…';
-      try{
-        if(file){
-          if(!/\.(png|jpe?g|gif|webp)$/i.test(file.name))throw Error('이미지를 선택해 주세요.');
-          [data.file]=await window.prepareClubFiles([file],msg=>feedback.textContent=msg);
-        }
-        const response=await fetch('/api/meetings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
-        const result=await response.json();
-        if(!response.ok||!result.success)throw Error(result.error||'저장 실패');
-        adminModal.style.display='none';
-        window.dispatchEvent(new CustomEvent('readers-meeting-added',{detail:result}));
-        alert('모임 일정을 저장했습니다.');
-      }catch(e){feedback.textContent=e.message;}
-      finally{busy=fieldset.disabled=record.disabled=save.disabled=false;}
-    };
-
-
 
     // Reset the topic view even when clicking the current section's link again.
     shadow.addEventListener('click', (event) => {

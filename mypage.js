@@ -19,6 +19,7 @@ async function load(editing=false){
     const {profile,user,setup,error,requiresContact}=await r.json();
     if(!r.ok||!profile||user!==owner)throw Error(error||'다시 로그인해 주세요.');
     setupNeeded=setup;
+    $('admin-link').hidden=!access.admin;
     form.elements.phone.required=!!requiresContact;
     if(requiresContact)form.elements.phone.closest('label').querySelector('small').textContent='필수 · 전화번호 입력 시 추후 모임 관련 안내를 문자로 보내 드립니다.';
     phoneLabel=profile.hasPhone?'등록됨 · 비공개':'미등록';

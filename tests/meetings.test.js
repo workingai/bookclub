@@ -30,3 +30,12 @@ test('meetings: Seoul end time, hidden, admin permissions, conflicts and uploads
   assert.ok((await req('정훈',{...rows[0],file})).success);assert.ok(calls.at(-1).endsWith('pages/a'));
   assert.ok((await req('정훈',{...rows[0],id:'',date:'2027-01-20'})).success);assert.ok(calls.at(-1).endsWith('pages'));
 });
+test('admin member summary never includes credentials or phone numbers',async t=>{
+ process.env.BOOKCLUB_PUSH_SECRET='x'.repeat(40);
+ const p={닉네임:{title:[{plain_text:'test'}]},상태:{select:{name:'활동 중'}},권한:{select:{name:'일반회원'}},인증값:{rich_text:[{plain_text:'private'}]},전화번호:{phone_number:'01012345678'}};
+ t.mock.method(global,'fetch',async()=>({ok:true,json:async()=>({results:[{properties:p}]})}));
+ const get=rights=>handler({method:'GET',query:{admin:'members'},headers:{cookie:'readers_session='+token('test',Date.now(),rights)}},{setHeader(){},status(n){this.code=n;return this},json(x){return this.code||x}});
+ assert.equal(await get({write:true}),403);
+ assert.equal(await get({admin:true}),403);
+ assert.deepEqual(await get({write:true,admin:true}),{rows:[{name:'test',admin:false,password:true,phone:true}]});
+});

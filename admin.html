@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>관리자 · Book Club</title>
+<link rel="icon" href="/favicon.svg">
+<script defer src="/access.js?v=11"></script>
+<script defer src="/photos.js?v=3"></script>
+<script defer src="/navigation.js?v=65"></script>
+<script defer src="/admin.js?v=1"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f8f7f2;color:#23392f;font:15px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;min-height:100dvh}
+main{width:min(900px,92%);margin:112px auto 60px;word-break:keep-all}
+main a{color:#32634e;text-decoration:none}
+h1{font:700 30px serif;margin:14px 0 24px}
+nav{display:flex;border-bottom:1px solid #ced6cf;margin-bottom:26px}
+button{font:inherit;font-weight:600;cursor:pointer;background:white;color:#285d49;border:1px solid #c6d4cb;border-radius:9px;padding:10px 16px}
+nav button{flex:1;background:none;border:0;color:#737873;border-radius:0;padding:14px}
+nav [aria-pressed=true]{color:#20543c;box-shadow:inset 0 -3px #285d49}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:24px}
+.tiles div{background:#eeece3;border-radius:12px;padding:16px;font-size:14px}
+.tiles strong{display:block;font:700 25px/1.6 Georgia;color:#285d49}
+table{border-collapse:collapse;width:100%;text-align:center;table-layout:fixed}
+td,th{border-bottom:1px solid #dddcd4;padding:14px 4px;overflow-wrap:anywhere}
+th{color:#68665d;font-size:13px}
+td:first-child,th:first-child{text-align:left}
+td:first-child small{display:block;color:#777268}
+.pending{color:#995426}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.row button{flex:none}
+#new{background:#285d49;color:white}
+#records article{border-bottom:1px solid #dddcd4;padding:20px 0;overflow-wrap:anywhere}
+article p{white-space:pre-wrap;margin:6px 0 0;color:#5d655e}
+article strong{font-size:18px;display:block}
+article small{color:#64766c}
+#editor{max-width:650px;margin:auto}
+[hidden]{display:none!important}
+@media(max-width:540px){main{margin-top:98px;font-size:14px}.tiles div{padding:12px 8px;font-size:12px}.tiles strong{font-size:21px}.tiles{gap:6px}#meeting-form input,#meeting-form textarea{font-size:16px!important}}
+#meeting-form label{display:block;margin:13px 0 0;font-size:13px;font-weight:600}
+            #meeting-form :is(input:not([type=checkbox]),select,textarea){display:block;margin-top:6px;width:100%;min-width:0;padding:10px;box-sizing:border-box;border:1px solid #cbd7d0;border-radius:7px;font:inherit;font-weight:400;color:#253930;background:white}
+            #meeting-form textarea{resize:vertical;line-height:1.65}
+            #meeting-form .times{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+            #meeting-form fieldset{border:none;min-width:0;padding:0;margin:0}
+            #meeting-form button{background:#2a6b52;color:white;border:0;border-radius:8px;font-weight:700;padding:13px;width:100%;cursor:pointer}
+            #meeting-form button:disabled{opacity:.6}
+            #meeting-form small{display:block;font-size:12px;color:#59695f;margin-top:6px}
+          
+</style>
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/bookclub-192.png"></head>
+<body><readers-nav></readers-nav><main>
+<a href="/mypage.html">← MyPage</a><h1>북클럽 관리자</h1>
+<p id="status" role="status">관리자 권한을 확인하고 있습니다.</p>
+<div id="dashboard" hidden>
+<nav aria-label="관리 메뉴"><button id="members-tab" aria-pressed="true">회원 관리</button><button id="meetings-tab" aria-pressed="false">모임 공지</button></nav>
+<section id="members"><div class="tiles"><div>전체 회원<strong></strong></div><div>비밀번호 등록<strong></strong></div><div>연락처 등록<strong></strong></div></div>
+<table aria-label="회원별 등록 현황"><thead><tr><th>회원</th><th>비밀번호</th><th>연락처</th></tr></thead><tbody></tbody></table></section>
+<section id="meetings" hidden><div id="listing"><div class="row"><b id="total"></b><button id="new">＋ 새 모임 공지</button></div><div id="records"></div></div>
+<div id="editor" hidden><div class="row"><h2 id="heading"></h2><button id="cancel">목록으로</button></div>
+<form id="meeting-form">
+            <select name="record" hidden aria-label="선택한 일정"></select>
+            <fieldset>
+              <label>모임 날짜<input name="date" type="date" required></label>
+              <div class="times">
+                <label>시작<input type="time" name="start" required></label>
+                <label>종료<input type="time" name="end" required></label>
+              </div>
+              <label>장소<input name="place" required></label>
+              <label>지도 링크<input type="url" name="map" placeholder="https://"></label>
+              <label>공지사항<textarea name="notice" rows="2"></textarea></label>
+              <label>이달의 주제<input name="subject" required placeholder="도서명, 작품명 또는 자유 주제"></label>
+              <label>주제 소개<textarea name="intro" rows="5" placeholder="이번 모임에서 함께 나눌 내용을 적어주세요."></textarea></label>
+              <label>추가 안내<textarea name="extra" rows="3" placeholder="준비 사항이나 질문을 적어주세요."></textarea></label>
+              <label>주제 이미지<input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+              <label id="existing-photo"><input type="checkbox" name="remove"> 기존 이미지 삭제</label>
+              <label>이미지 링크<input name="imageLink" type="url" placeholder="https://"></label>
+              <small>첨부 이미지, 이미지 링크, 기본 독서 일러스트 순으로 표시합니다.</small>
+              <label><input name="hidden" type="checkbox"> 홈페이지 미노출</label>
+            </fieldset>
+            <p role="status" style="color:#8b432f;font-size:14px"></p>
+            <button type="submit">새 모임 등록</button>
+          </form>
+</div></section></div></main><club-footer></club-footer></body></html>
