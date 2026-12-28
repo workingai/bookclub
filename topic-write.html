@@ -10,11 +10,16 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&amp;display=swap">
 <script defer src="/access.js?v=11"></script>
 <script defer src="/photos.js?v=3"></script>
-<script defer src="/navigation.js?v=66"></script>
+<script defer src="/navigation.js?v=67"></script>
 <style>
 #taste-view.notebook .byline{color:#607567;font-size:14px;margin:4px 0 20px}
-#taste-view.notebook .book-line{display:flex;align-items:center;gap:16px;margin:20px 0 0}
-#taste-view.notebook .book-line input{flex:1;min-width:0;margin:0;border:none;border-radius:0;border-bottom:1px solid #bcb8a4;background:transparent;padding:9px 0}
+#taste-view.notebook .book-toggle{display:flex;gap:7px;align-items:center;font-size:14px;color:#285d49;cursor:pointer;min-height:40px}
+#taste-view.notebook .book-toggle input{width:17px;height:17px;accent-color:#285d49;margin:0}
+#taste-view.notebook .book-line input:read-only{color:#456353}
+#taste-view.notebook .book-line input:focus{outline:2px solid #285d49;outline-offset:2px}
+@media(max-width:590px){#taste-view.notebook .book-line .book-toggle{flex-basis:100%;justify-content:flex-end}}
+#taste-view.notebook .book-line{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;margin:20px 0 0}
+#taste-view.notebook .book-line input[name=book]{flex:1;min-width:0;margin:0;border:none;border-radius:0;border-bottom:1px solid #bcb8a4;background:transparent;padding:9px 0}
 #taste-view.notebook .entry{display:block;margin:34px 0 0}
 .entry b{display:inline-block;margin-right:10px;color:#34725a;font:italic 700 18px Georgia,serif}
 .entry strong{font:700 clamp(19px,3vw,22px) "Gowun Batang",serif}
@@ -70,12 +75,16 @@
     <form id="topic-editor" hidden autocomplete="off">
       <div class="byline"></div>
       <input name="title" aria-label="글 제목" placeholder="글 제목을 적어주세요" required>
-      <label class="book-line">책·작품명<input name="book" placeholder="책, 작품 또는 이슈" required></label>
+      <div class="book-line">
+        <label for="topic-book">책·작품명</label>
+        <input id="topic-book" name="book" placeholder="이달의 주제를 불러오는 중…" readonly required>
+        <label class="book-toggle"><input id="book-custom" type="checkbox">직접 입력</label>
+      </div>
       <small class="entry-guide">리뷰와 토픽 중 한 가지만 작성해도 등록할 수 있어요.</small>
       <div class="spread">
       <label class="entry"><span class="entry-heading"><b>01</b><strong>리뷰 · 나의 독서 기록</strong><em>선택</em></span>
         <small>책을 어떻게 읽으셨나요? 마음에 남은 문장이나 읽고 난 뒤 달라진 생각을 적어보세요.</small>
-        <textarea name="review" rows="5" placeholder="읽는 내내 마음에 걸렸던 건…"></textarea>
+        <textarea name="review" rows="5" placeholder="가장 인상 깊었던 부분은…"></textarea>
       </label>
       <label class="entry"><span class="entry-heading"><b>02</b><strong>토픽 · 함께 나눌 이야기</strong><em>선택</em></span>
         <small>모임에서 함께 이야기하고 싶은 장면이나 질문을 적어주세요.</small>

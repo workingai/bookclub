@@ -143,6 +143,31 @@ async function setupTopicEditor(form) {
     document.fonts.ready.then(fit);
     fit();
   }
+  const book=fields.namedItem('book'), custom=document.getElementById('book-custom');
+  let defaultBook=book.value.trim(),draftBook='',loadingBook=!defaultBook;
+  function syncBook(){
+    const manual=custom.checked||(!loadingBook&&!defaultBook);
+    book.readOnly=!manual;
+    book.value=manual?draftBook:defaultBook;
+    book.placeholder=manual?'책, 작품 또는 이슈':'이달의 주제를 불러오는 중…';
+  }
+  custom.onchange=()=>{
+    if(!custom.checked)draftBook=book.value;
+    syncBook();
+    if(custom.checked)book.focus();
+  };
+  if(loadingBook){
+    topicRequestJSON('/api/meetings',{cache:'no-store'},12000).then(data=>{
+      defaultBook=data.meeting?.subject?.trim()||'';
+    }).catch(()=>{}).finally(()=>{
+      loadingBook=false;
+      if(!defaultBook){
+        custom.checked=true;
+        custom.parentElement.style.display='none';
+      }
+      if(book.readOnly)syncBook();
+    });
+  }else syncBook();
   const prepare=topicAttachments(form,original?.files||[]);
   const requestId=crypto.randomUUID();
   form.onsubmit=async event=>{
@@ -150,6 +175,7 @@ async function setupTopicEditor(form) {
     if(submit.disabled||access.user!==user)return;
     const value=name=>fields.namedItem(name).value.trim();
     const post={id:user,book:value('book'),subject:value('title'),review:value('review'),topic:value('topic'),url:value('url')};
+    if(!post.book&&loadingBook&&!custom.checked){message.textContent='이달의 주제를 불러오고 있습니다. 잠시 기다리거나 직접 입력해 주세요.';return;}
     if(!post.book||!post.subject){message.textContent='글 제목과 책·작품명을 작성해 주세요.';return;}
     if(!post.review&&!post.topic){message.textContent='리뷰와 토픽 중 한 가지 이상 작성해 주세요.';return;}
     if(post.url&&!topicLinkURL(post.url)){message.textContent='http 또는 https 링크를 입력해 주세요.';links.open=true;return;}
