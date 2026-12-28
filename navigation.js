@@ -270,6 +270,15 @@ function mountBell(root){
   document.addEventListener('visibilitychange',()=>document.hidden?save():refresh());
   setInterval(refresh,60000);
 }
+function topicLoginButton(){
+  const button=document.createElement('button');
+  button.type='button';
+  button.textContent='로그인하고 둘러보기';
+  button.style.cssText='margin-top:24px;padding:11px 20px;border:1px solid #2a6b52;border-radius:30px;color:#24593f;background:#fffaf0;font:600 14px system-ui;cursor:pointer';
+  button.onclick=()=>window.readersAccess.require();
+  return button;
+}
+
 function setupMobileNav(root,home){
   const tabs=[
     ['홈','/','M3 10 12 3l9 7v11h-6v-7H9v7H3Z'],
@@ -436,8 +445,8 @@ class ReadersNav extends HTMLElement {
           
           <div style="margin-bottom:16px">
             <label for="login-password" style="display:block;font-size:12px;color:#666;margin-bottom:6px;font-weight:600">비밀번호</label>
-            <input type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" id="login-password" placeholder="비밀번호를 입력하세요" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;font-size:16px;font-family:inherit">
-            <small style="display:block;margin-top:6px;color:#666;line-height:1.5">아직 비밀번호를 설정하지 않았다면 비워 두세요. 첫 글이나 댓글 작성 전 MyPage에서 설정해 주세요.</small>
+            <input type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" id="login-password" placeholder="초기 비밀번호는 0000입니다" required style="width:100%;padding:10px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;font-size:16px;font-family:inherit">
+            <small style="display:block;margin-top:6px;color:#666;line-height:1.5">비밀번호를 설정한 회원은 본인의 비밀번호를 입력해 주세요.</small>
           </div>
           <div hidden style="display:none;">
             <input type="checkbox" id="signup-check" style="cursor:pointer; width:16px; height:16px;">
@@ -1622,6 +1631,11 @@ class ReadersTopics extends HTMLElement {
     let pendingPushTopic = new URLSearchParams(location.search).get('topic');
     const renderList = () => {
       this.stopRail?.();
+      if(!window.readersAccess.user){
+        root.innerHTML='<slot name="intro"></slot>';
+        root.append(topicLoginButton());
+        return;
+      }
       if(pendingPushTopic){location.replace(detailURL(pendingPushTopic));return;}
       currentDetailItem = null;
 
@@ -1935,6 +1949,9 @@ class ReadersTopics extends HTMLElement {
     let topicLoadVersion = 0;
     const loadData = () => {
       const version = ++topicLoadVersion;
+      const actions=document.getElementById('topic-actions');
+      if(actions)actions.style.display=window.readersAccess.user?'flex':'none';
+      if(!window.readersAccess.user){topicsData=[];renderList();return;}
       topicRequestJSON(NAV_API_URL + "?action=getTopics&_=" + Date.now())
         .then(data => {
           if (version !== topicLoadVersion) return;
@@ -2016,18 +2033,7 @@ class ReadersTopics extends HTMLElement {
       access.ready.then(read);
       return;
     }
-    const cached = localStorage.getItem(CACHE_KEY);
-    if (cached) {
-      try {
-        const rawCached = JSON.parse(cached);
-        topicsData = Array.isArray(rawCached) ? rawCached : [];
-        renderList();
-      } catch (e) {
-        console.error("Failed to parse topics cache", e);
-      }
-    }
-
-    loadData();
+    window.readersAccess.ready.then(()=>{if(!topicLoadVersion)loadData();});
 
     window.addEventListener('readers-show-topic-list', () => {
       selectedTopicMonth = '';
@@ -2080,9 +2086,9 @@ class ReadersTopics extends HTMLElement {
     window.addEventListener("readers-login", () => { loadData(); });
     window.addEventListener("readers-logout", () => {
       ++topicLoadVersion;
-      topicsData = topicsData.map(({Topic,Review,Preview,URL,files,version,...summary}) => summary);
+      topicsData=[];
       currentDetailItem = null; topicCommentCounts.clear();commentDrafts.clear();
-      renderList(); loadData();
+      loadData();
     });
   }
 }
@@ -2188,8 +2194,7 @@ if(board){
   window.addEventListener('readers-logout',()=>{board.hidden=true;list.replaceChildren();location.replace('/');});
   async function loadBoard(){
     if(!access.user){
-      status.textContent='로그인 후 토픽을 볼 수 있습니다.';
-      access.require(loadBoard);return;
+      status.replaceChildren(topicLoginButton());return;
     }
     board.hidden=false;status.hidden=true;
     mountMeeting();
@@ -2258,7 +2263,10 @@ if(board){
       if(location.hash==='#list')document.getElementById('list').scrollIntoView();
     }catch{list.textContent='목록을 불러오지 못했습니다. 새로고침해 주세요.';}
   }
-  access.ready.then(loadBoard);
+  access.ready.then(()=>{
+    loadBoard();
+    window.addEventListener('readers-login',loadBoard);
+  });
 }
 else if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountMeeting);
 else mountMeeting();

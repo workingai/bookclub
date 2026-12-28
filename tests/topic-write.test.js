@@ -37,7 +37,7 @@ test('Notion topics: upload, private detail, retry, author edit, selective attac
   const saved=await write({...add,topic:''});assert.ok(saved.success);
   const topicId=saved.topic['Topic ID'];
   await write(add);assert.equal(uploads.length,1);
-  assert.equal((await read())[0].files,undefined);
+  assert.equal(await read(),401);
   assert.equal(await read(topicId),401);
   const [detail]=await read(topicId,'member');
   assert.equal(detail.Topic,'');assert.equal(detail.Review,add.review);assert.equal(detail.files.length,1);

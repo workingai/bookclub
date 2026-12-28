@@ -16,13 +16,15 @@ async function load(editing=false){
   owner=access.user;logout.hidden=false;
   try{
     const r=await fetch('/api/session?profile=1',{cache:'no-store'});
-    const {profile,user,setup,error}=await r.json();
+    const {profile,user,setup,error,requiresContact}=await r.json();
     if(!r.ok||!profile||user!==owner)throw Error(error||'다시 로그인해 주세요.');
     setupNeeded=setup;
+    form.elements.phone.required=!!requiresContact;
+    if(requiresContact)form.elements.phone.closest('label').querySelector('small').textContent='필수 · 전화번호 입력 시 추후 모임 관련 안내를 문자로 보내 드립니다.';
     phoneLabel=profile.hasPhone?'등록됨 · 비공개':'미등록';
     lock();
     $('pin-state').textContent=setup?'미등록':'등록됨';
-    $('edit').textContent=setup?'비밀번호 등록':'수정';
+    $('edit').textContent=setup?'비밀번호 변경 및 연락처 등록':'수정';
     if(editing){
       if(!profile.unlocked)throw Error('비밀번호를 다시 확인해 주세요.');
       document.querySelector('dl').hidden=true;

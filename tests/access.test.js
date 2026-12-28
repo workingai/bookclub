@@ -1,6 +1,6 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');
 process.env.BOOKCLUB_PUSH_SECRET='test-only-secret-'.repeat(4);
-const {token,session,publicTopics}=require('../lib/access');
+const {token,session}=require('../lib/access');
 const content=require('../api/content'),files=require('../api/member-content'),auth=require('../api/session');
 const req=(more={})=>({method:'GET',headers:{},query:{},...more});
 const response=()=>({headers:{},code:200,setHeader(k,v){this.headers[k]=v;},status(c){this.code=c;return this;},json(data){this.data=data;return this;},end(){return this;}});
@@ -10,7 +10,10 @@ test('signed session rejects forged and expired cookies',()=>{
  assert.equal(session(req({headers:{cookie:'readers_session='+token('정훈',0)}})),null);
  assert.equal(session(req()),null);
 });
-test('public lists contain no review, topic, URL or unknown fields',()=>{assert.deepEqual(publicTopics([{'Topic ID':'t',Subject:'title',Review:'private',Topic:'private',URL:'private',Secret:'private'}]),[{'Topic ID':'t',Subject:'title'}]);});
+test('anonymous topic lists and counts require login',async()=>{
+ for(const query of [{action:'getTopics'},{action:'getCommentCounts'},{action:'getComments',count:'1',topicId:'t'}]){
+ const r=response();await content(req({query}),r);assert.equal(r.code,401);}
+});
 test('anonymous comment bodies are denied',async()=>{let r=response();await content(req({query:{action:'getComments',topicId:'t'}}),r);assert.equal(r.code,401);});
 test('webzine, image and PDF direct paths redirect without a session; traversal is denied',async()=>{
  for(const file of ['latest/','2026-10/','2026-11/index.html','bookclub-2026-10.pdf','2026-10/article-1.webp','2026-11/article-1.svg']){const r=response();await files(req({query:{path:file}}),r);assert.equal(r.code,303,file);assert.match(r.headers.Location,/^\/\?login=1/);assert.match(r.headers['Cache-Control'],/no-store/);}
