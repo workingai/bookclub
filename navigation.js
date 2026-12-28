@@ -159,6 +159,28 @@ async function setupTopicEditor(form) {
     const inputs=form.querySelectorAll('input,textarea,.selected button');
     inputs.forEach(input=>input.disabled=true);
     try{
+      const choice=document.getElementById('proof-choice');
+      if(choice){
+        choice.returnValue='';
+        const answer=await new Promise(resolve=>{
+          choice.addEventListener('close',()=>resolve(choice.returnValue),{once:true});
+          choice.showModal();
+        });
+        if(answer!=='proof'&&answer!=='original')throw Error('');
+        if(access.user!==user)return;
+        if(answer==='proof'){
+          submit.textContent='글을 다듬고 있습니다…';
+          try{
+            const {subject,review,topic}=post;
+            const response=await fetch('/api/proofread',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subject,review,topic}),signal:AbortSignal.timeout(40000)});
+            const data=await response.json();
+            if(!response.ok||!data.subject||typeof data.review!=='string'||typeof data.topic!=='string')throw Error(data.error||'교정 결과를 확인하지 못했습니다.');
+            Object.assign(post,{subject:data.subject,review:data.review,topic:data.topic});
+          }catch(err){
+            throw Error((err.name==='Error'?err.message:'교정에 실패했습니다.')+' 원문은 그대로이며 아직 등록되지 않았습니다. 다시 시도하거나 원문 그대로 등록해 주세요.');
+          }
+        }
+      }
       const attachments=await prepare(text=>{submit.textContent=text;});
       if(access.user!==user)return;
       submit.textContent=attachments.files.length?'첨부파일과 글 저장 중…':'저장 중…';

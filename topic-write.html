@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&amp;display=swap">
 <script defer src="/access.js?v=11"></script>
 <script defer src="/photos.js?v=3"></script>
-<script defer src="/navigation.js?v=65"></script>
+<script defer src="/navigation.js?v=66"></script>
 <style>
 #taste-view.notebook .byline{color:#607567;font-size:14px;margin:4px 0 20px}
 #taste-view.notebook .book-line{display:flex;align-items:center;gap:16px;margin:20px 0 0}
@@ -97,6 +97,26 @@
     </form>
   </section>
 </main>
+<dialog id="proof-choice" aria-labelledby="proof-heading">
+  <form method="dialog">
+    <h2 id="proof-heading">등록 전에 글을 다듬을까요?</h2>
+    <p>오타와 띄어쓰기를 확인하고, 읽기 편하게 줄바꿈을 정리한 뒤 바로 등록합니다.</p>
+    <small>교정을 선택하면 제목·리뷰·토픽이 Google Gemini에 전송됩니다. 첨부파일과 회원 정보는 보내지 않습니다.</small>
+    <button value="proof">교정 후 등록</button>
+    <button value="original">원문 그대로 등록</button>
+    <button value="cancel" autofocus>계속 작성하기</button>
+  </form>
+</dialog>
+<style>
+#proof-choice{width:min(390px,92vw);margin:auto;box-sizing:border-box;padding:26px;border:1px solid #dadbd0;border-radius:18px;background:#fffdf6;color:#233d34;word-break:keep-all;box-shadow:0 16px 50px #122d2530}
+#proof-choice::backdrop{background:#182e2755}
+#proof-choice h2{font:700 21px/1.45 'Gowun Batang',serif;margin:0}
+#proof-choice p{line-height:1.65;font-size:15px;margin:12px 0}
+#proof-choice small{display:block;color:#5c6761;font-size:13px;line-height:1.6;margin-bottom:20px}
+#proof-choice button{width:100%;border-radius:10px;min-height:46px;color:#24583f;background:transparent;border:1px solid #bbcec3;font:600 15px system-ui;margin-top:8px;cursor:pointer}
+#proof-choice button:first-of-type{background:#285d49;color:white}
+#proof-choice button:last-child{border:none;font-size:14px;color:#656962}
+</style>
 <club-footer></club-footer>
 </body>
 </html>
