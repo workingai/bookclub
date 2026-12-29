@@ -352,7 +352,7 @@ function setupMobileNav(root,home){
       #install-tip button:last-child{width:40px;font-size:21px}
     }
   </style>
-  <div id="install-tip" hidden><img src="/icons/bookclub-192.png" width="32" height="32" alt=""><button>북클럽 앱 설치 안내  ›</button><button aria-label="설치 안내 닫기">×</button></div>
+  <div id="install-tip" hidden><img src="/icons/book-mark-192.png" width="32" height="32" alt=""><button>북클럽 앱 설치 안내  ›</button><button aria-label="설치 안내 닫기">×</button></div>
   <nav aria-label="모바일 주요 메뉴">${tabs.map(([label,url,path],i)=>`<a href="${url}" ${i===active?'aria-current="page"':''}><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>${label}</a>`).join('')}</nav>`;
   root.append(bar);
   const tip=bar.querySelector('#install-tip');
@@ -427,6 +427,15 @@ function setupMobileNav(root,home){
   detect();
 }
 
+const clubBrand=target=>`<a class="club-brand" href="${target}" style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:24px;letter-spacing:-0.01em;line-height:normal;text-transform:none;color:#271f19;color:oklch(0.22 0.02 60);text-decoration:none;display:inline-flex;align-items:center;gap:9px;white-space:nowrap;">
+            <svg aria-hidden="true" width="38" height="34" viewBox="0 0 44 38" fill="none" stroke="#205442" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6">
+              <path d="M2 9Q12 7 22 14Q32 7 42 9V33Q31 31 22 36Q13 31 2 33Z" fill="#32755b"/>
+              <path d="M22 33Q14 27 5 29V5Q15 4 22 11Z" fill="#fff6de"/>
+              <path d="M22 33Q30 27 39 29V5Q29 4 22 11Z" fill="#fffcf2"/>
+              <path d="M9 12Q14 12 18 15M9 17Q14 17 18 20M9 22Q13 22 16 24M26 20Q30 17 35 17M26 25Q30 22 35 22" stroke="#79a18b" stroke-width="1.3"/>
+              <path d="M29 6.5Q31 5.5 34 5V15L31.5 13.5 29 16Z" fill="#df8548" stroke="#9e502c" stroke-width="1"/>
+            </svg>Book Club</a>`;
+
 class ReadersNav extends HTMLElement {
   connectedCallback() {
     // Check if we are on the index page
@@ -437,14 +446,7 @@ class ReadersNav extends HTMLElement {
     shadow.innerHTML = `
       <div style="background:oklch(0.98 0.008 80 / 0.9);backdrop-filter:blur(8px);border-bottom:1px solid oklch(0.9 0.01 60);width:100%;">
         <div style="max-width:1200px;margin:0 auto;padding:20px 24px;display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;">
-          <a href="${prefix}#" style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:24px;letter-spacing:-0.01em;color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:9px;white-space:nowrap;">
-            <svg aria-hidden="true" width="38" height="34" viewBox="0 0 44 38" fill="none" stroke="#205442" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6">
-              <path d="M2 9Q12 7 22 14Q32 7 42 9V33Q31 31 22 36Q13 31 2 33Z" fill="#32755b"/>
-              <path d="M22 33Q14 27 5 29V5Q15 4 22 11Z" fill="#fff6de"/>
-              <path d="M22 33Q30 27 39 29V5Q29 4 22 11Z" fill="#fffcf2"/>
-              <path d="M9 12Q14 12 18 15M9 17Q14 17 18 20M9 22Q13 22 16 24M26 20Q30 17 35 17M26 25Q30 22 35 22" stroke="#79a18b" stroke-width="1.3"/>
-              <path d="M29 6.5Q31 5.5 34 5V15L31.5 13.5 29 16Z" fill="#df8548" stroke="#9e502c" stroke-width="1"/>
-            </svg>Book Club</a>
+          ${clubBrand(prefix+"#")}
           
           <div class="nav-links">
             <a href="${prefix}#notice" style="color:#2A6B52;text-decoration:none;">다음 모임</a>
@@ -774,10 +776,10 @@ customElements.define('club-footer',class extends HTMLElement{
       <style>
         :host{display:block;width:100%;margin-top:auto}
         footer{text-align:center;background:#f9f7f1;color:#666257;padding:40px 16px 42px;border-top:1px solid #e2ded4;font:13px/1.7 system-ui,sans-serif;word-break:keep-all}
-        strong{display:block;color:#284c3e;font:700 21px Georgia,serif;margin-bottom:8px}
+        .brand-row{display:flex;justify-content:center;margin-bottom:12px}
         small{display:block;margin-top:8px;font-size:12px}
       </style>
-      <footer><strong>Book Club</strong>매달 한 권, 함께 읽고 이야기 나누는 모임
+      <footer><div class="brand-row">${clubBrand("/")}</div>매달 한 권, 함께 읽고 이야기 나누는 모임
       <small>© 2026 Book Club. All rights reserved.</small></footer>`;
   }
 });
