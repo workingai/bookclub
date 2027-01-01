@@ -5,7 +5,7 @@
 <link rel="icon" href="/favicon.svg">
 <script defer src="/access.js?v=11"></script>
 <script defer src="/photos.js?v=3"></script>
-<script defer src="/navigation.js?v=68"></script>
+<script defer src="/navigation.js?v=69"></script>
 <script defer src="/admin.js?v=1"></script>
 <style>
 *{box-sizing:border-box}
@@ -45,6 +45,10 @@ article small{color:#64766c}
             #meeting-form button:disabled{opacity:.6}
             #meeting-form small{display:block;font-size:12px;color:#59695f;margin-top:6px}
           
+.beta{border-top:1px solid #ccd5cb;margin-top:42px;padding:24px 0;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.beta a{margin-left:auto;border-radius:10px;background:#285d49;color:white;font-weight:600;padding:11px 18px}
+.beta p{flex:1 0 100%;color:#526558;font-size:14px;margin:0}
+@media(max-width:510px){.beta a{width:100%;text-align:center}}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&amp;display=swap"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/book-touch.png"></head>
 <body><readers-nav></readers-nav><main>
@@ -79,4 +83,10 @@ article small{color:#64766c}
             <p role="status" style="color:#8b432f;font-size:14px"></p>
             <button type="submit">새 모임 등록</button>
           </form>
-</div></section></div></main><club-footer></club-footer></body></html>
+</div></section>
+<section class="beta">
+<img src="/icons/book-mark-192.png" alt="" width="48" height="48">
+<div><strong>Book Club 테스트</strong><br><small>Android 10 이상 · 1.0.0 beta 1</small></div>
+<a href="/api/meetings?admin=apk" download="BookClub-1.0.0-beta.1.apk">APK 다운로드 ↓</a>
+<p>관리자 테스트용입니다. 기존 홈 화면 앱과 별도로 설치되며, 첫 실행 시 다시 로그인해 주세요.</p>
+</section></div></main><club-footer></club-footer></body></html>

@@ -369,7 +369,7 @@ function setupMobileNav(root,home){
   let checked=false;
   tip.hidden=menu.hidden=true;
   const sync=()=>{
-    const hide=installed||standalone.matches||navigator.standalone===true||!mobile.matches;
+    const hide=navigator.userAgent.includes('BookClubAndroid/')||installed||standalone.matches||navigator.standalone===true||!mobile.matches;
     menu.hidden=!checked||hide||!!guide;
     tip.hidden=!home||menu.hidden||dismissed;
     if(guide){

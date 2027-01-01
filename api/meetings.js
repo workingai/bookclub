@@ -40,6 +40,10 @@ module.exports=async(req,res)=>{
   if((req.method==='POST'||req.query.admin)&&(!admin||!sameOrigin(req)))return fail(403,'관리자 로그인이 필요합니다.');
   try{
     if(req.method==='GET'){
+      if(req.query.admin==='apk'){
+        try{return await require('../lib/android-download')(auth,res);}
+        catch{return fail(503,'테스트 앱을 내려받지 못했습니다. 잠시 후 다시 시도해 주세요.');}
+      }
       if(req.query.admin==='members'){
         const {enrolled}=require('../lib/board-member');
         const rows=[];

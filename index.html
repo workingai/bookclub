@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/book-touch.png">
 <script src="./access.js?v=11" defer></script>
 <script defer src="/photos.js?v=3"></script>
-<script defer src="/navigation.js?v=68"></script>
+<script defer src="/navigation.js?v=69"></script>
 <link rel="stylesheet" href="/discover.css?v=6">
 <script src="/discover.js?v=17" defer></script>
 </head>
@@ -27,7 +27,7 @@
   const url=new URL(location.href);
   const launch=url.searchParams.get('launch')==='app';
   if(launch){url.searchParams.delete('launch');history.replaceState(history.state,'',url);}
-  if(!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone)return;
+  if(!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone&&!navigator.userAgent.includes('BookClubAndroid/'))return;
   if(!launch&&(document.referrer.startsWith(location.origin+'/')||performance.getEntriesByType('navigation')[0]?.type!=='navigate'))return;
   const intro=document.createElement('div');
   intro.id='book-launch';intro.setAttribute('aria-hidden','true');
